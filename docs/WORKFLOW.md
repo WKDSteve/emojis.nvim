@@ -1,9 +1,8 @@
 # Workflow — getting real use out of emojis.nvim day to day
 
 Every feature here is documented on its own elsewhere (`docs/commands.md`,
-`docs/configuration.md`, `docs/api.md`). This is the different question:
-which action/scope combinations actually get reached for daily, and what
-trips people up when they don't.
+`docs/configuration.md`, `docs/api.md`). This page shows which action and
+scope combinations are used day to day, and which mistakes are common.
 
 ## `insert` vs. `overlay` — full catalog vs. muscle memory
 
