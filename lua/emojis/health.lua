@@ -9,7 +9,7 @@ function M.check()
 
   -- `emojis.config` is built on lib.lua.config, so it cannot load without lib.nvim: exactly the machine
   -- whose report has to say so, and the rest of the report still has something to say. The defaults
-  -- are the honest answer there, no setup() can have run.
+  -- are the correct answer there, no setup() can have run.
   local ok_config, config = pcall(require, "emojis.config")
   local cfg = ok_config and config.get() or require("emojis.config.DEFAULTS")
 
