@@ -159,7 +159,7 @@ return function(H)
   end
 
   -- In grid_keys, "h"/"j"/"k"/"l" are hotkeys for cells 6/7/8/9 rather than
-  -- motions -- the whole point of the mode, and the reason the filter hides
+  -- motions -- the point of the mode, and the reason the filter hides
   -- behind "/" instead of taking a printable key.
   do
     local buf = open_over("grid_keys")

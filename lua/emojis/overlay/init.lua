@@ -10,7 +10,7 @@
 ---
 --- The grid modes are rendered here rather than delegated to a kit component
 --- because the kit's chooser/select are strictly row-oriented (they block
---- horizontal motion by design), and a 2D layout is the whole point of the
+--- horizontal motion by design), and a 2D layout is the point of the
 --- overlay — it is what makes ~20 glyphs scannable in one glance instead of a
 --- scrolling column. `list` mode, which *is* row-oriented, delegates to
 --- `kit.chooser` instead of duplicating it.
