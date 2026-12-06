@@ -1,6 +1,6 @@
 -- Live check: `:Emojis insert` with the default engine and telescope.nvim installed (task
 -- emojis.nvim/testblatt-bindings-checkliste; section 4 of ALL/manual-test-checklists/emojis.md). CI checks telescope out
--- beside this repository, pinned as in cmdlog.nvim.
+-- beside this repository, pinned as in cmdlog.nvim. fzf-lua with the real fzf: emojis-fzf.
 return {
   id = "emojis.telescope",
   feature = "emojis.insert",
@@ -50,8 +50,5 @@ return {
     { input = "<CR>" },
     { wait = [[_G.picker() == nil and _G.text() ~= "abcd"]], note = "the picker closes and the glyph is there" },
     { expect = [[_G.text() == "a🐛bcd"]], note = "inserted exactly at the cursor" },
-  },
-  manual = {
-    "With fzf-lua and fzf installed, no telescope: :Emojis insert opens fzf, a name fragment finds the glyph, <CR> inserts it",
   },
 }
