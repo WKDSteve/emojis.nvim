@@ -80,8 +80,6 @@ for _, name in ipairs(DEPS) do
   vim.opt.rtp:append(found[name])
 end
 
--- Carried over from the former TESTS/run.lua (the bootstrap it did before any spec ran).
-
 -- Any spec that inserts a glyph records it for the overlay's frecency ordering. Redirect that store
 -- into a temp file, so running the suite never mutates the developer's real usage history under
 -- stdpath("data").
@@ -89,6 +87,6 @@ require("emojis.overlay.frecency").set_path(vim.fn.tempname() .. "-emojis-frecen
 
 -- No clipboard provider here: testing.nvim installs an in-memory `+`/`*` (`testing.child.clipboard`)
 -- before this file runs, so unicode_spec's "*" round-trips on a bare CI runner and never touches the
--- developer's clipboard. The standalone TESTS/run.lua installs its own.
+-- developer's clipboard.
 
 return { root = root, deps = found }

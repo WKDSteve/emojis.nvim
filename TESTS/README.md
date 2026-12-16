@@ -34,7 +34,8 @@ bash scripts/test.sh --json ir.json        # also write the machine-readable res
 It prints one line per spec file and exits non-zero on any failure or when a dependency is missing
 (`EMOJIS_TESTS_OK` on a full green run). `TESTS/minimal_init.lua` puts the plugin and its
 dependencies on the runtimepath and redirects the frecency store before any spec runs; the in-memory
-clipboard comes from testing.nvim (the standalone `TESTS/run.lua` installs its own).
+clipboard comes from testing.nvim. The specs run in discovery order (sorted by path), each file in
+an nvim of its own (`isolated = "file"`).
 
 ## No subprocesses, no network
 
@@ -62,7 +63,6 @@ never mutates the developer's real usage history under `stdpath("data")`.
 | --- | --- |
 | `harness.lua` | Shared assertions (`eq`, `ok`), the assertion counter, `scratch(ft)` buffers, and `notices(fn)` — which captures what `emojis.util.notify` said. |
 | `minimal_init.lua` | Runtimepath and dependency lookup (fatal when one is missing), frecency store redirection (the fake clipboard comes from testing.nvim). |
-| `run.lua` | Former runner, still usable standalone (one nvim for all specs, where the order matters); testing.nvim reads its `specs` list only as an order hint and runs every spec file in its own nvim (`isolated = "file"`). |
 | `patterns_spec.lua` | Tokenizer: base matching, VS16, skin tone, ZWJ chains, flag pairing, `match_at` anchoring, `encode`/`codepoint` round-trips. |
 | `ops_spec.lua` | `clear`/`replace`/`unreplace`/`wrap`/`count`/`list` on string arrays: space-collapse rules, stray VS16, default arguments, unknown `:token:` handling. |
 | `checkbox_spec.lua` | Checkbox cycle/add/remove: line-scoped find, wrap in both directions, ambiguous-set resolution, indentation, VS16 glyphs. |
@@ -177,8 +177,7 @@ ripgrep-present/-absent pair just above it already does.
 ## Adding a spec
 
 Create `<name>_spec.lua` returning `function(H) … end` (use `H.eq` / `H.ok` /
-`H.scratch` / `H.notices`) and add its filename to the `specs` list in
-`run.lua` (its standalone loop refuses a spec that is not listed there).
+`H.scratch` / `H.notices`); testing.nvim discovers it by its `_spec.lua` suffix.
 
 Two house rules the existing specs follow:
 
