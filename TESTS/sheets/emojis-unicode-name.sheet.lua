@@ -1,6 +1,7 @@
 -- Live check: `:Emojis unicode name` (task emojis.nvim/testblatt-bindings-checkliste; section 9 of
 -- ALL/manual-test-checklists/emojis.md). `curl` is what leaves the machine: the download starts the recording stand-in
 -- of `fakes` (a real process, so `testing perf` measures the start), and the sample of the real file lands in its `-o`.
+-- The real download is the live sheet emojis-unicode-download-live.
 return {
   id = "emojis.unicode-name",
   feature = "emojis.unicode",
@@ -66,8 +67,5 @@ return {
     { keys = ":Emojis unicode name =<CR>" },
     { expect = [[_G.noted('refusing to save into the "=" register')]], note = "the expression register is refused" },
     { expect = [[vim.fn.getreg("=") == ""]], note = "and not written" },
-  },
-  manual = {
-    "Once with the real network and the Unicode cache renamed away: :Emojis unicode name on a ß downloads and names it",
   },
 }
