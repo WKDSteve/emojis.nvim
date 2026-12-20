@@ -101,5 +101,6 @@ MIT — see [LICENSE](LICENSE).
 
 **Used by**
 
+- [tasks.nvim](https://github.com/WKDSteve/tasks.nvim): The icon field of the task form inserts an emoji with the picker of emojis.nvim (`emojis.insert`) when it is installed, else it says so. ([picture](assets/graphs/pair/tasks.nvim--emojis.nvim.png))
 - [ui.nvim](https://github.com/WKDSteve/ui.nvim): The menu of ui.nvim opens the unicode table of emojis.nvim (`emojis.unicode`). ([picture](assets/graphs/pair/ui.nvim--emojis.nvim.png))
 <!-- connections:end -->
