@@ -47,6 +47,10 @@ vim.system = function(cmd, opts, on_exit)
       f:close()
     end
     if on_exit then
+      -- `-D -` sends the response head to stdout (lib.nvim.net.curl.download reads the status from it)
+      if out and result.code == 0 then
+        result = vim.tbl_extend("force", result, { stdout = "HTTP/1.1 200 OK\r\n\r\n" })
+      end
       on_exit(result)
     end
   end)

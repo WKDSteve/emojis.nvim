@@ -227,7 +227,7 @@ function _G.stub_curl()
     end
     if on_exit then
       vim.schedule(function()
-        on_exit({ code = 0, signal = 0, stdout = "", stderr = "" })
+        on_exit({ code = 0, signal = 0, stdout = "HTTP/1.1 200 OK\r\n\r\n", stderr = "" })
       end)
     end
     return {

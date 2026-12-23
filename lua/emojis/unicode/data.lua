@@ -41,8 +41,6 @@
 
 local M = {}
 
-local curl = require("lib.nvim.net.curl")
-
 local CACHE_DIR = vim.fn.stdpath("cache") .. "/emojis"
 local CACHE_FILE = CACHE_DIR .. "/UnicodeData.txt"
 local URL = "https://www.unicode.org/Public/UNIDATA/UnicodeData.txt"
@@ -295,6 +293,12 @@ function M.download(on_done)
   end
   if vim.fn.executable("curl") ~= 1 then
     on_done(false, "curl not found on $PATH")
+    return
+  end
+  -- lib.nvim is soft here: `:checkhealth` loads this module on a machine without it and must still say what is missing.
+  local has_curl, curl = pcall(require, "lib.nvim.net.curl")
+  if not has_curl then
+    on_done(false, "lib.nvim not found (needed for the download)")
     return
   end
   vim.fn.mkdir(CACHE_DIR, "p")
