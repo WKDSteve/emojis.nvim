@@ -25,6 +25,7 @@
 --- must never break emoji insertion.
 
 local uv = vim.uv or vim.loop
+local read = require("lib.nvim.fs.read")
 
 local M = {}
 
@@ -54,14 +55,7 @@ end
 ---@return string|nil
 ---@internal
 local function read_file(path)
-  local fd = uv.fs_open(path, "r", 438)
-  if not fd then
-    return nil
-  end
-  local stat = uv.fs_fstat(fd)
-  local data = stat and uv.fs_read(fd, stat.size, 0) or nil
-  uv.fs_close(fd)
-  return data
+  return (read(path))
 end
 
 ---Load the store from disk (once per session).

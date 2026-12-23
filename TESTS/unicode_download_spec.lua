@@ -33,6 +33,9 @@ return function(H)
   -- One real row, padded over the 500 KiB a download must reach to count as complete.
   local BODY = "0041;LATIN CAPITAL LETTER A;Lu;0;L;;;;;N;;;;0061;\n# padding" .. string.rep(" ", 600 * 1024) .. "\n"
 
+  -- What curl prints on stdout for `-D -`: the response head (the body went to the `-o` file).
+  local HEADERS = "HTTP/1.1 200 OK\r\ncontent-type: text/plain\r\n\r\n"
+
   ---@type {cmd: string[], opts: table, on_exit: fun(r: table), killed: integer|nil}[]
   local calls = {}
 
@@ -85,6 +88,11 @@ return function(H)
     eq(#calls, 1, "download: two callers start one curl")
     eq(#answers, 0, "download: nothing is answered before curl exits -- the editor did not wait")
     ok(data.downloading(), "download: downloading() while curl runs")
+    -- the bounds of the transfer reach curl through lib.nvim.net.curl
+    local argv = table.concat(calls[1].cmd, " ")
+    ok(argv:find("--max-filesize 10485760", 1, true), "download: the 10 MiB size cap is passed, got " .. argv)
+    ok(argv:find("--max-time 20", 1, true), "download: curl's own time limit is passed")
+    eq(calls[1].opts.timeout, 30000, "download: the wall-clock backstop is passed")
     ok(type(calls[1].on_exit) == "function", "download: curl is started with an exit callback")
     local none, msg = data.ensure()
     eq(none, nil, "ensure: no data during the download")
@@ -92,7 +100,7 @@ return function(H)
     eq(#calls, 1, "ensure: joins the running download, no second curl")
 
     write(out_of(calls[1]), BODY)
-    calls[1].on_exit({ code = 0, signal = 0, stdout = "", stderr = "" })
+    calls[1].on_exit({ code = 0, signal = 0, stdout = HEADERS, stderr = "" })
     ok(
       vim.wait(2000, function()
         return #answers == 2
@@ -153,6 +161,37 @@ return function(H)
       "cancel: answered"
     )
     eq(cancelled[1].err, "download cancelled", "cancel: says so")
+    eq(vim.fn.filereadable(out_of(calls[4])), 0, "cancel: the partial file is gone")
+    ok(not data.cached(), "cancel: no half-written cache file")
+
+    -- 4b. Killed with a partial file on disk: curl never exits cleanly, nothing becomes the cache.
+    local killed, waiter5b = collector()
+    data.load(waiter5b)
+    write(out_of(calls[5]), "0041;LATIN CAPITAL LETTER A;Lu")
+    ok(data.cancel(), "killed mid-transfer: stops the running download")
+    ok(
+      vim.wait(2000, function()
+        return #killed == 1
+      end),
+      "killed mid-transfer: answered"
+    )
+    eq(vim.fn.filereadable(out_of(calls[5])), 0, "killed mid-transfer: no temp file is left")
+    ok(not data.cached(), "killed mid-transfer: a half file is never the cache")
+
+    -- 4c. A clean exit with too small a body is no UnicodeData.txt: not cached either.
+    local small, waiter5c = collector()
+    data.load(waiter5c)
+    write(out_of(calls[6]), "<html>moved</html>")
+    calls[6].on_exit({ code = 0, signal = 0, stdout = HEADERS, stderr = "" })
+    ok(
+      vim.wait(2000, function()
+        return #small == 1
+      end),
+      "too small: answered"
+    )
+    ok(small[1].err:find("incomplete", 1, true), "too small: says it is incomplete, got " .. tostring(small[1].err))
+    ok(not data.cached(), "too small: nothing cached")
+    eq(vim.fn.filereadable(out_of(calls[6])), 0, "too small: the temp file is deleted")
     ok(not data.cancel(), "cancel: nothing left to stop")
 
     -- 5. No curl on the PATH: answered at once, nothing started.
@@ -161,7 +200,7 @@ return function(H)
     data.load(waiter6)
     eq(#missing, 1, "no curl: answered at once")
     eq(missing[1].err, "curl not found on $PATH", "no curl: says why")
-    eq(#calls, 4, "no curl: nothing started")
+    eq(#calls, 6, "no curl: nothing started")
   end)
 
   vim.system, vim.env.PATH, vim.notify = real_system, real_path, real_notify

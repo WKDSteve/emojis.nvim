@@ -41,6 +41,8 @@
 
 local M = {}
 
+local curl = require("lib.nvim.net.curl")
+
 local CACHE_DIR = vim.fn.stdpath("cache") .. "/emojis"
 local CACHE_FILE = CACHE_DIR .. "/UnicodeData.txt"
 local URL = "https://www.unicode.org/Public/UNIDATA/UnicodeData.txt"
@@ -187,8 +189,9 @@ local MAX_DOWNLOAD_BYTES = 10 * 1024 * 1024
 -- here so a half-written response never becomes "the cache".
 local MIN_VALID_BYTES = 500 * 1024
 
--- A backstop above curl's own `--max-time 20`: should curl hang anyway (a
--- stalled DNS lookup it does not count), `vim.system` kills it after this.
+-- curl's own `--max-time`, and the wall-clock backstop `lib.nvim.net.curl` puts above it (`vim.system` kills the
+-- process after `timeout_ms`, exit 124): a stalled DNS lookup that curl does not count cannot hang the download.
+local MAX_TIME_S = 20
 local KILL_AFTER_MS = 30000
 
 ---@class Emojis.Unicode.Download
@@ -242,16 +245,18 @@ local function settle(job, ok, err)
   end
 end
 
----What curl's exit means: renames the temp file into place when the
----response looks like a real UnicodeData.txt, else deletes it.
+---What the download's end means: renames the temp file into place when the
+---response looks like a real UnicodeData.txt, else deletes it
+---(`lib.nvim.net.curl.download` already removes the file of a failed transfer).
 ---@param job Emojis.Unicode.Download
+---@param fetched boolean  whether `lib.nvim.net.curl.download` reported success
 ---@param result vim.SystemCompleted
 ---@param tmp_file string
 ---@return boolean ok, string|nil err
 ---@internal
-local function finish(job, result, tmp_file)
+local function finish(job, fetched, result, tmp_file)
   local size = vim.fn.filereadable(tmp_file) == 1 and vim.fn.getfsize(tmp_file) or -1
-  if job.cancelled or result.code ~= 0 or size < MIN_VALID_BYTES then
+  if job.cancelled or not fetched or size < MIN_VALID_BYTES then
     pcall(vim.fn.delete, tmp_file)
     if job.cancelled then
       return false, "download cancelled"
@@ -300,20 +305,12 @@ function M.download(on_done)
   ---@type Emojis.Unicode.Download
   local job = { waiters = { on_done }, cancelled = false }
   inflight = job
-  local started, proc = pcall(vim.system, {
-    "curl",
-    "-sSL",
-    "--max-time",
-    "20",
-    "--max-filesize",
-    tostring(MAX_DOWNLOAD_BYTES),
-    "-o",
-    tmp_file,
-    URL,
-  }, { timeout = KILL_AFTER_MS }, function(result)
-    vim.schedule(function()
-      settle(job, finish(job, result, tmp_file))
-    end)
+  local started, proc = pcall(curl.download, URL, tmp_file, {
+    max_bytes = MAX_DOWNLOAD_BYTES,
+    timeout_ms = KILL_AFTER_MS,
+    raw_args = { "-L", "--max-time", tostring(MAX_TIME_S) },
+  }, function(fetched, _, result)
+    settle(job, finish(job, fetched, result, tmp_file))
   end)
   if not started then
     settle(job, false, "could not start curl: " .. tostring(proc))
