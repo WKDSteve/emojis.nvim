@@ -64,8 +64,16 @@ return function(H)
       end,
     }
     package.loaded["telescope.actions.state"] = {
+      get_current_picker = function()
+        return {
+          get_selection = function()
+            return selected
+          end,
+        }
+      end,
+      -- one global for all pickers: the entry of the last one, still there before this list is
       get_selected_entry = function()
-        return selected
+        return { value = { "LAST" } }
       end,
     }
     package.loaded["telescope.pickers"] = {
@@ -76,6 +84,9 @@ return function(H)
           find = function()
             seen.found = true
             opts.attach_mappings(4242, nil)
+            if seen.early then
+              selected = nil
+            end
             seen.on_select()
           end,
         }
@@ -124,6 +135,18 @@ return function(H)
   end
 
   -- ------------------------------------------------------------- telescope
+  do
+    config.setup({ picks = PICKS, picker = { engine = "telescope" } })
+    local buf = target()
+    local seen = fake_telescope(1)
+    seen.early = true
+    picker.insert()
+    drop_telescope()
+    vim.wait(50)
+    eq(seen.closed, 4242, "telescope: <CR> before the list is there closes the prompt")
+    eq(line_of(buf), "ab", "telescope: and does not insert the entry of the last picker")
+  end
+
   do
     config.setup({ picks = PICKS, picker = { engine = "telescope" } })
     local buf = target()
