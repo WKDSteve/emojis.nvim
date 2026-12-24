@@ -28,6 +28,9 @@ local frecency = require("emojis.overlay.frecency")
 
 local M = {}
 
+---@type Emojis.InsertOrigin|nil  Where the overlay that is open was called from.
+local origin = nil
+
 ---@type string[]  Hotkey labels for `grid_keys`, in cell order (home row first).
 local HOTKEYS = {
   "a",
@@ -246,7 +249,7 @@ local function submit()
     return
   end
   close_then(function()
-    insert.at_cursor(entry[1])
+    insert.at_cursor(entry[1], origin)
   end)
 end
 
@@ -347,7 +350,7 @@ local function bind(show_keys)
       if key then
         nmap(key, function()
           close_then(function()
-            insert.at_cursor(entry[1])
+            insert.at_cursor(entry[1], origin)
           end)
         end)
       end
@@ -425,7 +428,7 @@ local function open_list(kit, cfg, items)
       local entry = items[idx]
       if entry then
         vim.schedule(function()
-          insert.at_cursor(entry[1])
+          insert.at_cursor(entry[1], origin)
         end)
       end
     end,
@@ -466,6 +469,7 @@ function M.open(mode)
     return
   end
 
+  origin = insert.origin()
   if mode == "list" then
     open_list(kit, cfg, items)
   else
