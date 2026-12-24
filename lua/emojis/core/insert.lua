@@ -10,7 +10,7 @@
 --- Recording is deliberately tied to insertion rather than to the UI layer, so
 --- any future entry point gets it for free.
 
-local hold = require("emojis.util.hold")
+local hold = require("lib.nvim.buffer.hold")
 local notify = require("emojis.util.notify")
 
 local api = vim.api
