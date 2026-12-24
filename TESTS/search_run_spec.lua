@@ -25,8 +25,9 @@ return function(H)
   ---@param chunks string[]
   ---@param code integer
   ---@param fn fun(): nil
+  ---@param signal integer|nil  the signal that ended it (`code` is 0 then)
   ---@return string[] cmd
-  local function with_rg(chunks, code, fn)
+  local function with_rg(chunks, code, fn, signal)
     local real_system, real_exec = vim.system, vim.fn.executable
     local cmd
     vim.fn.executable = function()
@@ -38,7 +39,7 @@ return function(H)
         opts.stdout(nil, chunks[i])
       end
       opts.stderr(nil, "")
-      on_exit({ code = code })
+      on_exit({ code = code, signal = signal or 0 })
       return { wait = function() end }
     end
 
@@ -190,6 +191,28 @@ return function(H)
     vim.system, vim.fn.executable = real_system, real_exec
     ok(said.warn[1]:find("exited 2", 1, true) ~= nil, "run: a tool failure is reported with its exit code")
     ok(said.warn[1]:find("broken regex", 1, true) ~= nil, "run: ... and its stderr")
+  end
+
+  -- A process ended by a signal is `code = 0, signal = 9` with the output up to
+  -- that point: `clear`/`replace` must not run over the files it got to as if
+  -- they were all of them.
+  do
+    local real, applied = search.apply_across_files, false
+    ---@diagnostic disable-next-line: assign-type-mismatch
+    search.apply_across_files = function()
+      applied = true
+    end
+    local said = H.notices(function(record)
+      with_rg({ "x.txt:1:a 🚀\n" }, 0, function()
+        search.run("clear", nil, nil)
+        vim.wait(2000, function()
+          return applied or #record.warn > 0
+        end, 5)
+      end, 9)
+    end)
+    search.apply_across_files = real
+    eq(applied, false, "run: a killed search changes no file")
+    ok((said.warn[1] or ""):find("exited 137", 1, true) ~= nil, "run: ... and is reported as a failure")
   end
 
   -- Output that parses into nothing is reported rather than shown as an empty
