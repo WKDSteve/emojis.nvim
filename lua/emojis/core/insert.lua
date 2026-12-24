@@ -10,6 +10,9 @@
 --- Recording is deliberately tied to insertion rather than to the UI layer, so
 --- any future entry point gets it for free.
 
+local hold = require("emojis.util.hold")
+local notify = require("emojis.util.notify")
+
 local api = vim.api
 
 local M = {}
@@ -38,6 +41,49 @@ function M.origin()
     col = pos[2],
     line = api.nvim_get_current_line(),
   }
+end
+
+---@class Emojis.Place
+---@field win integer
+---@field buf integer
+---@field release fun(): Emojis.Span|nil  Where it is now; also ends the watch over it.
+
+---The place a glyph picked later goes to: at the cursor, or with `after` behind
+---the character under it. For a menu that stays open while another window is
+---entered. Whoever takes one hands it to an insert or releases it.
+---@param after? boolean
+---@return Emojis.Place
+function M.place(after)
+  local win, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
+  local pos = api.nvim_win_get_cursor(win)
+  local col = math.min(pos[2], #api.nvim_get_current_line())
+  if after then
+    col = col + #vim.fn.matchstr(api.nvim_get_current_line():sub(col + 1), "^.")
+  end
+  return { win = win, buf = buf, release = hold.hold(buf, { pos[1] - 1, col }) }
+end
+
+---Insert `glyph` at `place`, whatever window is current by now; the focus stays.
+---When the place is gone or the buffer is not modifiable, nothing is inserted and
+---a message names the glyph.
+---@param glyph string
+---@param place Emojis.Place
+---@return boolean inserted
+function M.put_at(glyph, place)
+  local at = place.release()
+  if not at or not pcall(api.nvim_buf_set_text, place.buf, at[1], at[2], at[1], at[2], { glyph }) then
+    notify.warn(
+      ("%s, nothing inserted: %s"):format(
+        at and "the buffer is not modifiable" or "the place the glyph was picked for is gone",
+        glyph
+      )
+    )
+    return false
+  end
+  if api.nvim_win_is_valid(place.win) and api.nvim_win_get_buf(place.win) == place.buf then
+    pcall(api.nvim_win_set_cursor, place.win, { at[1] + 1, at[2] + #glyph })
+  end
+  return true
 end
 
 ---Whether the window, buffer and line of `origin` are the current ones.
@@ -129,10 +175,21 @@ end
 ---before inserting, so the target window is re-resolved at call time).
 ---@param glyph string
 ---@param origin Emojis.InsertOrigin|nil  from `M.origin`, asked before the menu opened
+---@param place Emojis.Place|nil  from `M.place`, for a menu that stays open while another window is entered
 ---@return boolean inserted
-function M.at_cursor(glyph, origin)
+function M.at_cursor(glyph, origin, place)
   if type(glyph) ~= "string" or glyph == "" then
     return false
+  end
+  if place and not (origin and is_back(origin)) then
+    if not M.put_at(glyph, place) then
+      return false
+    end
+    require("emojis.overlay.frecency").record(glyph)
+    return true
+  end
+  if place and not place.release() then
+    return M.put_at(glyph, place) -- the line is another one now: says so
   end
 
   local win = api.nvim_get_current_win()

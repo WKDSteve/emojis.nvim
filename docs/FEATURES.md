@@ -108,6 +108,10 @@ auto-detected (`picker.engine = "auto"`): telescope.nvim or fzf-lua if
 installed, else `vim.ui.select`. Every insertion — from here and from the
 overlay — is recorded for frecency-based overlay reordering.
 
+The glyph goes where the menu was opened, also when another window was entered
+before the pick. When that line is gone by then, nothing is inserted and a
+message names the glyph.
+
 ### Bigger catalog, German search, usage order (2026-11-18)
 
 The catalog (`lua/emojis/catalog.lua`) grew from 60 to 450+ glyphs, grouped

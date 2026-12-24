@@ -9,6 +9,7 @@ lua/emojis/
     DEFAULTS.lua             Immutable default configuration
     init.lua                 Merge + access to the active config
   util/
+    hold.lua                 A place in a buffer, remembered while a menu is open
     notify.lua               Prefixed notify wrapper (via util/lib.lua)
     lib.lua                   Soft bridge to lib.nvim (notify/map), with fallback
   core/
