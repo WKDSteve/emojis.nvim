@@ -59,6 +59,21 @@ return function(H)
     eq(bytes_of(path), case[2], "files: " .. what .. " is kept")
   end
 
+  -- a file that cannot be renamed over (open in another program, on Windows) is written in place
+  do
+    local path = put("open.txt", "a 🚀 b\r\n")
+    local mutate = require("lib.nvim.cross.fs.mutate")
+    local real = mutate.rename_file
+    mutate.rename_file = function()
+      return false, "EPERM: operation not permitted"
+    end
+    local fine = pcall(clear, path)
+    mutate.rename_file = real
+    eq(fine, true, "files: a refused rename raises nothing")
+    eq(bytes_of(path), "a b\r\n", "files: a file that is open elsewhere is written in place")
+    eq(#vim.fn.glob(path .. ".*", false, true), 0, "files: and no temp file stays")
+  end
+
   -- a write-protected file stays (Windows has no such mode bits; root may write anyway)
   if vim.fn.has("win32") == 0 then
     local path = put("protected.txt", "a 🚀 b\n")
