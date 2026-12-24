@@ -46,7 +46,7 @@ end
 ---@class Emojis.Place
 ---@field win integer
 ---@field buf integer
----@field release fun(): Emojis.Span|nil  Where it is now; also ends the watch over it.
+---@field release fun(): integer[]|nil  Where it is now; also ends the watch over it.
 
 ---The place a glyph picked later goes to: at the cursor, or with `after` behind
 ---the character under it. For a menu that stays open while another window is
@@ -60,7 +60,7 @@ function M.place(after)
   if after then
     col = col + #vim.fn.matchstr(api.nvim_get_current_line():sub(col + 1), "^.")
   end
-  return { win = win, buf = buf, release = hold.hold(buf, { pos[1] - 1, col }) }
+  return { win = win, buf = buf, release = hold(buf, { pos[1] - 1, col }) }
 end
 
 ---Insert `glyph` at `place`, whatever window is current by now; the focus stays.
