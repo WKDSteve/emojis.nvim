@@ -50,6 +50,28 @@ local function files_of(lines)
   return lib.dedup_list(files)
 end
 
+---The loaded buffer that shows the file at `path`. Not `bufnr(path)`: that reads
+---the name as a pattern, so `note[12].md` found an open `note1.md`.
+---@param path string
+---@return integer|nil
+---@internal
+local function loaded_buffer(path)
+  local uv = vim.uv or vim.loop
+  local want = uv.fs_realpath(path)
+  if not want then
+    return nil
+  end
+  for _, buf in ipairs(api.nvim_list_bufs()) do
+    if api.nvim_buf_is_loaded(buf) and vim.bo[buf].buftype == "" then
+      local name = api.nvim_buf_get_name(buf)
+      if name ~= "" and uv.fs_realpath(name) == want then
+        return buf
+      end
+    end
+  end
+  return nil
+end
+
 ---Apply `clear`/`replace` to every matched file, after confirmation.
 ---@param action "clear"|"replace"
 ---@param match_lines string[]  raw rg `file:line:text` output
@@ -74,10 +96,9 @@ function M.apply_across_files(action, match_lines, confirm_fn)
 
   for i = 1, #files do
     local path = files[i]
-    local bufnr = fn.bufnr(path)
-    local loaded = bufnr ~= -1 and api.nvim_buf_is_loaded(bufnr)
+    local bufnr = loaded_buffer(path)
 
-    if loaded and vim.bo[bufnr].modified then
+    if bufnr and vim.bo[bufnr].modified then
       skipped = skipped + 1
     else
       -- ERR-01/ERR-42: this is a best-effort batch over independent files, so
@@ -86,12 +107,12 @@ function M.apply_across_files(action, match_lines, confirm_fn)
       -- rewritten and saved stay rewritten either way, and a raise here would
       -- only stop the rest of the batch from ever being attempted.
       local ok, err = pcall(function()
-        local lines = loaded and api.nvim_buf_get_lines(bufnr, 0, -1, false) or fn.readfile(path)
+        local lines = bufnr and api.nvim_buf_get_lines(bufnr, 0, -1, false) or fn.readfile(path)
 
         local new_lines, n = ops.apply(action, lines, cfg)
 
         if n > 0 then
-          if loaded then
+          if bufnr then
             api.nvim_buf_set_lines(bufnr, 0, -1, false, new_lines)
             api.nvim_buf_call(bufnr, function()
               vim.cmd("silent write")
