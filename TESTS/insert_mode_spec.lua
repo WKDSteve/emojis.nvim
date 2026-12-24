@@ -5,13 +5,12 @@
 
 return function(H)
   local eq = H.eq
-  local child = vim.fn.jobstart(
-    { vim.v.progpath, "--embed", "--headless", "-n", "-i", "NONE", "-u", "NONE", "--cmd", "set rtp+=" .. vim.o.rtp },
-    { rpc = true }
-  )
+  local child = vim.fn.jobstart({ vim.v.progpath, "--embed", "--headless", "-n", "-i", "NONE", "-u", "NONE" }, { rpc = true })
   local function rpc(...)
     return vim.rpcrequest(child, ...)
   end
+  -- Not as `--cmd "set rtp+=..."`: `:set` ends at the first space, and Neovim lives in `C:/Program Files` on Windows.
+  rpc("nvim_set_option_value", "runtimepath", vim.o.runtimepath, {})
   rpc("nvim_ui_attach", 100, 30, {})
   rpc(
     "nvim_exec_lua",
