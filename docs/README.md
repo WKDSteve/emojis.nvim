@@ -34,3 +34,4 @@ is the short version of all of it.
 | Page | Answers |
 | --- | --- |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Ground rules, project layout, and how to add an action |
+| [GLOSSARY.md](GLOSSARY.md) | What the terms used here mean, with references |
