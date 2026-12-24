@@ -72,6 +72,7 @@ never mutates the developer's real usage history under `stdpath("data")`.
 | `insert_spec.lua` | `core.insert`: byte-exact insertion next to multibyte neighbours, cursor advance, rejections, frecency recording (and opting out of it). |
 | `nav_spec.lua` | `first`/`next`: byte columns, wrap-around, counted walks, and which of them report "no emoji found". |
 | `util_lib_spec.lua` | The guarded `lib.nvim` bridge and `util/notify.lua`, each on both paths (helper present / absent). |
+| `autodoc_spec.lua` | `plugin/emojis_autodoc.lua`: the missing `doc/tags` is written whatever the folder of the checkout is called. |
 | `actions_spec.lua` | The buffer-facing handlers: all four `edit` actions, the `word` sub-range arithmetic, the quickfix shape, `count` wording, every checkbox branch and refusal. |
 | `commands_spec.lua` | `:Emojis` end to end: unreplace, first/next, wrap, the preview extmarks, `next [count]`, the two `!` variants, `word` scope. |
 | `commands_dispatch_spec.lua` | The dispatch layer: validation refusals, the NO_SCOPE bypass, routing to picker/overlay/nav/search, range precedence, and completion at each position. |
@@ -99,9 +100,8 @@ left out, with the reason:
   asserted (`config_spec.lua`: every pick's glyph decodes to a `names` entry
   with a matching label, and no two glyphs collide on one codepoint), but not
   each of its ~60 entries individually.
-- **`plugin/emojis.lua` and `plugin/emojis_autodoc.lua`** — a three-line
-  `vim.g.loaded_emojis` guard, and a one-shot `helptags` generator that runs at
-  startup (the suite starts with `-u NONE`, so neither is even sourced).
+- **`plugin/emojis.lua`** — a three-line `vim.g.loaded_emojis` guard (the suite
+  starts with `-u NONE`, so it is not even sourced).
 - **The real picker backends** — telescope.nvim and fzf-lua are optional and
   are not checked out in CI; `picker_engine_spec.lua` covers everything the
   plugin hands them and everything it does with what they hand back, but not
