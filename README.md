@@ -78,6 +78,7 @@ each page answers.
 - [Architecture](docs/architecture.md) — module layout and design notes.
 - [Test suite](TESTS/README.md) — the headless, purely functional suite.
 - [Contributing](docs/CONTRIBUTING.md) — ground rules, project layout, and how to add an action.
+- [Glossary](docs/GLOSSARY.md) — the words this plugin uses, with references.
 - [Feedback](https://github.com/WKDSteve/emojis.nvim/issues)
 
 `:help emojis` is the same reference inside the editor.
