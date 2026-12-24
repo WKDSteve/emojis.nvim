@@ -95,15 +95,20 @@ local function write_lines(path, lines)
   -- the rename of the atomic write would replace a write-protected file, too
   assert(uv.fs_access(path, "W"), "not writable")
   local stat = uv.fs_stat(path)
-  if stat and stat.nlink > 1 then
-    -- a rename would part the file from its other names
+  -- a rename would part the file from its other names
+  local in_place = stat ~= nil and stat.nlink > 1
+  if not in_place then
+    local ok, err = require("lib.nvim.fs.write.atomic")(path, data, { tag = "emojis-tmp" })
+    -- Windows refuses the rename while any program has the file open; writing into it still works
+    in_place = not ok and tostring(err):find("^rename failed") ~= nil
+    assert(ok or in_place, err)
+  end
+  if in_place then
     local fd = assert(io.open(path, "wb"))
     local wrote, err = fd:write(data)
     local closed, close_err = fd:close()
     assert(wrote and closed, err or close_err)
-    return
   end
-  assert(require("lib.nvim.fs.write.atomic")(path, data, { tag = "emojis-tmp" }))
 end
 
 ---Apply `clear`/`replace` to every matched file, after confirmation.
