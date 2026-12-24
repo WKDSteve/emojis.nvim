@@ -130,4 +130,16 @@ return function(H)
     end)
     eq(#said.info, 1, "next: an emoji-free buffer is reported once")
   end
+
+  -- the line the walk starts in is part of the way round, the first line too
+  do
+    local buf = H.scratch()
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "a 🚀 b" })
+    vim.api.nvim_win_set_cursor(0, { 1, #"a 🚀 " })
+    local said = H.notices(function()
+      nav.next()
+    end)
+    eq(vim.api.nvim_win_get_cursor(0)[2], #"a ", "next: wraps within the first line")
+    eq(#(said.info or {}), 0, "next: and does not say there is none")
+  end
 end
