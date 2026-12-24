@@ -8,19 +8,18 @@ return function(H)
 
   -- build_cmd: extra_args, no_ignore, and per-invocation --glob filters
   do
+    local pattern = "[\\x{1F000}-\\x{1FFFF}\\x{2600}-\\x{27FF}\\x{2B00}-\\x{2BFF}"
+      .. "\\x{231A}\\x{231B}\\x{23E9}-\\x{23EC}\\x{23F0}\\x{23F3}]"
+      .. "|[\\x{2328}\\x{23CF}\\x{23ED}-\\x{23EF}\\x{23F1}\\x{23F2}\\x{23F8}-\\x{23FA}]\\x{FE0F}"
     local cfg = { cmd = "rg", extra_args = { "--no-heading" }, no_ignore = false }
     local cmd = search.build_cmd(cfg, nil, "/proj")
-    eq(
-      table.concat(cmd, " "),
-      "rg --no-heading [\\x{1F000}-\\x{1FFFF}\\x{2600}-\\x{27FF}\\x{2B00}-\\x{2BFF}] /proj",
-      "build_cmd: no extras"
-    )
+    eq(table.concat(cmd, " "), "rg --no-heading " .. pattern .. " /proj", "build_cmd: no extras")
 
     cfg.no_ignore = true
     cmd = search.build_cmd(cfg, { "*.md" }, "/proj")
     eq(
       table.concat(cmd, " "),
-      "rg --no-heading --no-ignore --glob *.md [\\x{1F000}-\\x{1FFFF}\\x{2600}-\\x{27FF}\\x{2B00}-\\x{2BFF}] /proj",
+      "rg --no-heading --no-ignore --glob *.md " .. pattern .. " /proj",
       "build_cmd: no_ignore + glob filter"
     )
   end
