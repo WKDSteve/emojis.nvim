@@ -242,6 +242,34 @@ return function(H)
     eq(vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1], "🚀", "and the glyph is in the buffer")
   end
 
+  -- ------------------------------------------------------------ two editors
+  do
+    local path = store_at(nil)
+    frecency.record("🚀")
+    -- another Neovim records in between
+    local other = vim.json.encode({ ["🚀"] = { count = 5, last = os.time() }, ["🔥"] = { count = 9, last = os.time() } })
+    vim.fn.writefile({ other }, path)
+    frecency.record("🚀")
+    local store = vim.json.decode(table.concat(vim.fn.readfile(path)))
+    eq(store["🔥"] and store["🔥"].count, 9, "record: the usage of another Neovim stays")
+    eq(store["🚀"].count, 6, "record: and this one counts on from it")
+  end
+
+  -- a disk that is full must not take the usage recorded so far with it
+  do
+    local path = store_at(vim.json.encode({ ["🔥"] = { count = 9, last = 1 } }))
+    local before = table.concat(vim.fn.readfile(path))
+    local uv = vim.uv or vim.loop
+    local real = uv.fs_write
+    uv.fs_write = function()
+      return nil, "ENOSPC: no space left on device", "ENOSPC"
+    end
+    pcall(frecency.record, "🚀")
+    uv.fs_write = real
+    eq(table.concat(vim.fn.readfile(path)), before, "save: a full disk leaves the file as it was")
+    eq(#vim.fn.glob(path .. ".*", false, true), 0, "save: and nothing beside it")
+  end
+
   frecency.set_path(suite_path)
   frecency.reset()
   vim.fn.delete(dir, "rf")
