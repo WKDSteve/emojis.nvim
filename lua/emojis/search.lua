@@ -72,6 +72,40 @@ local function loaded_buffer(path)
   return nil
 end
 
+---The lines of the file at `path`, byte for byte: joined with "\n" they are the
+---file again. `readfile`/`writefile` in text mode drop the CR of a CRLF file and
+---a BOM, and add a final newline to a file that has none.
+---@param path string
+---@return string[]
+---@internal
+local function read_lines(path)
+  local fd = assert(io.open(path, "rb"))
+  local data = fd:read("*a")
+  fd:close()
+  return vim.split(assert(data, "cannot be read"), "\n", { plain = true })
+end
+
+---@param path string
+---@param lines string[]
+---@return nil
+---@internal
+local function write_lines(path, lines)
+  local uv = vim.uv or vim.loop
+  local data = table.concat(lines, "\n")
+  -- the rename of the atomic write would replace a write-protected file, too
+  assert(uv.fs_access(path, "W"), "not writable")
+  local stat = uv.fs_stat(path)
+  if stat and stat.nlink > 1 then
+    -- a rename would part the file from its other names
+    local fd = assert(io.open(path, "wb"))
+    local wrote, err = fd:write(data)
+    local closed, close_err = fd:close()
+    assert(wrote and closed, err or close_err)
+    return
+  end
+  assert(require("lib.nvim.fs.write.atomic")(path, data, { tag = "emojis-tmp" }))
+end
+
 ---Apply `clear`/`replace` to every matched file, after confirmation.
 ---@param action "clear"|"replace"
 ---@param match_lines string[]  raw rg `file:line:text` output
@@ -107,7 +141,7 @@ function M.apply_across_files(action, match_lines, confirm_fn)
       -- rewritten and saved stay rewritten either way, and a raise here would
       -- only stop the rest of the batch from ever being attempted.
       local ok, err = pcall(function()
-        local lines = bufnr and api.nvim_buf_get_lines(bufnr, 0, -1, false) or fn.readfile(path)
+        local lines = bufnr and api.nvim_buf_get_lines(bufnr, 0, -1, false) or read_lines(path)
 
         local new_lines, n = ops.apply(action, lines, cfg)
 
@@ -118,7 +152,7 @@ function M.apply_across_files(action, match_lines, confirm_fn)
               vim.cmd("silent write")
             end)
           else
-            fn.writefile(new_lines, path)
+            write_lines(path, new_lines)
           end
           total_n = total_n + n
           total_files = total_files + 1

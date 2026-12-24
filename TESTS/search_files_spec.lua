@@ -47,5 +47,27 @@ return function(H)
     vim.api.nvim_buf_delete(buf, { force = true })
   end
 
+  -- only the emoji goes, every other byte stays
+  for what, case in pairs({
+    ["CRLF line ends"] = { "a 🚀 b\r\nc\r\n", "a b\r\nc\r\n" },
+    ["a missing final newline"] = { "a 🚀 b", "a b" },
+    ["a BOM"] = { "\239\187\191a 🚀 b\n", "\239\187\191a b\n" },
+    ["a plain file"] = { "a 🚀 b\n\n", "a b\n\n" },
+  }) do
+    local path = put("bytes.txt", case[1])
+    clear(path)
+    eq(bytes_of(path), case[2], "files: " .. what .. " is kept")
+  end
+
+  -- a write-protected file stays (Windows has no such mode bits; root may write anyway)
+  if vim.fn.has("win32") == 0 then
+    local path = put("protected.txt", "a 🚀 b\n")
+    vim.fn.setfperm(path, "r--r--r--")
+    if vim.fn.filewritable(path) == 0 then
+      clear(path)
+      eq(bytes_of(path), "a 🚀 b\n", "files: a write-protected file is not replaced")
+    end
+  end
+
   vim.fn.delete(dir, "rf")
 end
