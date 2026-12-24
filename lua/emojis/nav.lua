@@ -58,7 +58,7 @@ local function goto_emoji(start_line, start_col, wrap, quiet)
   local last = api.nvim_buf_line_count(buf) -- 1-based count
 
   local l, c = scan(buf, start_line, start_col, last - 1)
-  if not l and wrap and start_line > 0 then
+  if not l and wrap then
     l, c = scan(buf, 0, 1, start_line)
   end
   if not l then
