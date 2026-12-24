@@ -37,7 +37,7 @@ via `lib.nvim.bindings.usercmd.composer`.
 ==============================================================================
 2. REQUIREMENTS                                          *emojis-requirements*
 
-  - Neovim 0.9 or later
+  - Neovim 0.11 or later
   - ripgrep (`rg`) — only for the `cwd` scope
   - telescope.nvim or fzf-lua — optional; live-search picker for `:Emojis
     insert` (`picker.engine = "auto"`), falls back to `vim.ui.select`
@@ -433,7 +433,7 @@ The |emojis-unicode| toolkit is reachable the same way, via
 <
 
 Checks:
-  - Neovim >= 0.9
+  - Neovim >= 0.11
   - `lib.nvim.bindings.usercmd.composer` available (required for the `:Emojis`
     command layer, no fallback)
   - `vim.ui.select` available (insert picker)

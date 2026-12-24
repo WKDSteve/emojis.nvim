@@ -168,7 +168,7 @@ below), and Windows path/separator bugs (none of the path-handling code
 compares `/` against `\` or parses a drive letter's colon; `search.lua`'s
 `file:line:text` split has its own, unrelated, already-pinned bug above). None
 of the four turned up a new instance. The one real gap found: `health.lua`'s
-Neovim-version gate (`vim.fn.has("nvim-0.9")`) only ever hit its `ok` branch —
+Neovim-version gate (`vim.fn.has("nvim-0.11")`) only ever hit its `ok` branch —
 the suite runs on a current Neovim, so the `warn` branch for an old one was
 never reached. Closed by driving `vim.fn.has` by hand, the same way the
 ripgrep-present/-absent pair just above it already does.

@@ -1,4 +1,4 @@
--- Live check: the cwd scope on a Neovim without `vim.system` (0.9, which the health check still supports): the search
+-- Live check: the cwd scope on a Neovim without `vim.system` (0.9, below the supported 0.11): the search
 -- falls back to `jobstart` (lua/emojis/search.lua). The sheet takes `vim.system` away for the searches and puts it
 -- back; ripgrep runs for real in a throwaway project.
 return {
