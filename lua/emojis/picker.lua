@@ -223,7 +223,10 @@ local function try_telescope(picks)
       sorter = conf.values.generic_sorter({}),
       attach_mappings = function(prompt_bufnr, _)
         actions.select_default:replace(function()
-          local selection = action_state.get_selected_entry()
+          -- The picker's own selection, nil until its list is there: get_selected_entry() is one global for all
+          -- pickers and still names the entry of the last one until then.
+          local picker = action_state.get_current_picker(prompt_bufnr)
+          local selection = picker and picker:get_selection()
           actions.close(prompt_bufnr)
           if selection then
             -- actions.close() compensates ahead of time for leaving the prompt's insert mode: the cursor
