@@ -372,7 +372,10 @@ function M.search(query, insert)
         return
       end
       if insert then
-        vim.api.nvim_put({ choice.glyph }, "c", true, true)
+        if not pcall(vim.api.nvim_put, { choice.glyph }, "c", true, true) then
+          notify.error("buffer is not modifiable")
+          return
+        end
         record_use(choice.glyph, choice.cp)
       else
         record_use(choice.glyph, choice.cp, LOOKUP_WEIGHT)
