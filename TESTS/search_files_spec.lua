@@ -47,6 +47,37 @@ return function(H)
     vim.api.nvim_buf_delete(buf, { force = true })
   end
 
+  -- every character that means something in a file pattern or on the command line, beside an open namesake
+  for i, case in ipairs({
+    { "[1].txt", "1.txt" },
+    { "{a,b}.txt", "a.txt" },
+    { "a,b.txt", "a.txt" },
+    { "%.txt", "x.txt" },
+    { "#.txt", "x.txt" },
+  }) do
+    vim.fn.mkdir(dir .. "/" .. i)
+    local listed = put(i .. "/" .. case[1], "a 🚀 b\n")
+    local other = put(i .. "/" .. case[2], "keep 🚀 this\n")
+    local other_buf = vim.fn.bufadd(other)
+    vim.fn.bufload(other_buf)
+    clear(listed)
+    eq(bytes_of(listed), "a b\n", "files: " .. case[1] .. " changes")
+    eq(bytes_of(other), "keep 🚀 this\n", "files: " .. case[1] .. " leaves the open " .. case[2] .. " as it is")
+
+    -- and with a buffer of its own, which is the one that is written
+    local listed_buf = vim.fn.bufadd(listed)
+    vim.fn.bufload(listed_buf)
+    vim.api.nvim_buf_set_lines(listed_buf, 0, -1, false, { "c 🚀 d" })
+    vim.api.nvim_buf_call(listed_buf, function()
+      vim.cmd("silent write")
+    end)
+    clear(listed)
+    eq(bytes_of(listed), "c d\n", "files: " .. case[1] .. " changes through its own buffer")
+    eq(bytes_of(other), "keep 🚀 this\n", "files: and " .. case[2] .. " still stays")
+    vim.api.nvim_buf_delete(listed_buf, { force = true })
+    vim.api.nvim_buf_delete(other_buf, { force = true })
+  end
+
   -- only the emoji goes, every other byte stays
   for what, case in pairs({
     ["CRLF line ends"] = { "a 🚀 b\r\nc\r\n", "a b\r\nc\r\n" },
