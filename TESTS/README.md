@@ -78,7 +78,7 @@ never mutates the developer's real usage history under `stdpath("data")`.
 | `search_spec.lua` | `build_cmd()` glob/no_ignore flags; `apply_across_files()` confirm-gated cwd clear/replace against real files. |
 | `search_files_spec.lua` | cwd clear/replace: the listed file and no namesake, and every other byte kept (CRLF, BOM, final newline). |
 | `insert_mode_spec.lua` | Picker and overlay opened from insert mode, typed into a child Neovim: the emoji goes where the cursor was. |
-| `search_run_spec.lua` | `run()`/`finish()`: the guards before the spawn, the chunked line collector (both transports), the four result shapes, two pinned bugs. |
+| `search_run_spec.lua` | `run()`/`finish()`: the guards before the spawn, the chunked line collector (both transports), the four result shapes, the ripgrep pattern. |
 | `picker_spec.lua` | Insert picker: engine selection falls back to `vim.ui.select`, with and without `ui.kit`. |
 | `picker_engine_spec.lua` | The engine matrix against telescope/fzf-lua doubles: entry shapes, selection callbacks, explicit-engine misses. |
 | `frecency_spec.lua` | The usage store: path, persistence, degraded files, decay arithmetic, `reset()`, and one pinned bug. |
@@ -115,10 +115,8 @@ left out, with the reason:
 
 ## Bugs found here
 
-Four defects came out of writing this suite. The first two are **fixed** and
-their assertions stayed on as regression guards; the other two are still pinned
-with `BUG:`-marked assertions, so the suite fails the day that behaviour changes
-and the note explains what "fixed" would look like:
+Four defects came out of writing this suite. All are **fixed**
+and their assertions stayed on as regression guards:
 
 1. **`emojis/init.lua`, the visual branch** (`api_spec.lua`) — **fixed.**
    `checkbox_target()` read the `'<`/`'>` marks, which Neovim only sets when
@@ -142,11 +140,10 @@ and the note explains what "fixed" would look like:
    (`:100:` for 💯), so such a line is attributed to a non-existent file and to
    the wrong line number; for `clear`/`replace` that parse then feeds
    `fn.readfile`, which raises `E484` on the invented path.
-4. **`search.lua`, `RG_PATTERN`** (`search_run_spec.lua`) — the ripgrep pattern
-   covers three of the four codepoint ranges the in-buffer tokenizer matches;
-   Misc Technical (U+2300-23FF: ⌚ ⏳ ⏰ …) is missing, so `cwd`-scoped actions
-   silently skip glyphs every buffer-scoped action finds. Already documented as
-   a CDX note in `search.lua`.
+4. **`search.lua`, `RG_PATTERN`** (`search_run_spec.lua`) — **fixed.** The
+   ripgrep pattern left out Misc Technical (U+2300-23FF: ⌚ ⏳ ⏰ …), so
+   `cwd`-scoped actions silently skipped glyphs every buffer-scoped action
+   finds. It takes the emojis of that block now, by their Unicode properties.
 
 A fifth, smaller one has since been **fixed**, its assertion in
 `health_spec.lua` turned into a regression guard: `health.check()` reported a

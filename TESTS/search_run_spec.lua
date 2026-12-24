@@ -287,17 +287,30 @@ return function(H)
     eq(said.info[#said.info], "Found 1 match -> quickfix", "fix(parse): reported normally")
   end
 
-  -- BUG: the ripgrep pattern covers three of the four codepoint ranges the
-  -- in-buffer tokenizer matches -- Misc Technical (U+2300-23FF: ⌚ ⏳ ⏰ …) is
-  -- missing. `:Emojis count %` sees those glyphs, `:Emojis count cwd` never
-  -- will. Documented as a CDX note in search.lua; pinned here so the day the
-  -- range is added, this assertion says so.
+  -- Misc Technical (U+2300-23FF): the cwd scope finds the emojis `:Emojis count %` finds there. Alone what Unicode
+  -- shows as an emoji by default, with the variation selector what it shows as text by default, and no text character.
   do
     local cmd = search.build_cmd({ cmd = "rg", extra_args = {}, no_ignore = false }, nil, "/proj")
-    local pattern = cmd[#cmd - 1]
-    eq(pattern:find("2600", 1, true) ~= nil, true, "rg pattern: Misc Symbols is covered")
-    eq(pattern:find("2300", 1, true), nil, "BUG(rg pattern): the Misc Technical range is missing")
-    eq(require("emojis.core.patterns").count("⌚"), 1, "BUG(rg pattern): ... though the tokenizer matches it")
+    -- the two character classes of the pattern, read as code points
+    local alone, with_vs16 = cmd[#cmd - 1]:match("^%[(.-)%]|%[(.-)%]\\x{FE0F}$")
+    local function members(class)
+      local set = {}
+      for item in ((class or "") .. "\\"):gsub("%-\\", "-"):gmatch("(x{.-)%f[\\]") do
+        local lo, hi = item:match("^x{(%x+)}%-x{(%x+)}$")
+        lo = lo or item:match("^x{(%x+)}$")
+        for cp = tonumber(lo, 16), tonumber(hi or lo, 16) do
+          if cp >= 0x2300 and cp <= 0x23FF then
+            set[#set + 1] = ("%04X"):format(cp)
+          end
+        end
+      end
+      return table.concat(set, " ")
+    end
+    eq(members(alone), "231A 231B 23E9 23EA 23EB 23EC 23F0 23F3", "rg pattern: Emoji_Presentation, alone")
+    eq(members(with_vs16), "2328 23CF 23ED 23EE 23EF 23F1 23F2 23F8 23F9 23FA", "rg pattern: the other emojis with VS16")
+    for _, glyph in ipairs({ "⌚", "⏳", "⏰", "⌨️", "⏸️" }) do
+      eq(require("emojis.core.patterns").count(glyph), 1, "rg pattern: and the tokenizer counts " .. glyph .. " as one")
+    end
   end
 
   config.setup({})

@@ -6,8 +6,7 @@
 --- collect the same matches, then ask for confirmation (`:Emojis list cwd`
 --- is the dry-run preview for these) before mutating every matched file.
 --- Buffers with unsaved changes are skipped rather than clobbered. The ripgrep
---- Unicode range (`RG_PATTERN`) is meant to track the byte patterns in
---- `core.patterns` — see the CDX note below, it currently lags by one range.
+--- Unicode range (`RG_PATTERN`) tracks the ranges in `core.patterns`.
 
 local api = vim.api
 local fn = vim.fn
@@ -22,11 +21,14 @@ local line_stream = require("lib.nvim.system.lines")
 local M = {}
 
 -- rg Unicode codepoint range — works without --pcre2.
---- CDX: covers three of the four `core.patterns.RANGES` — the Misc Technical
---- block (U+2300-23FF: ⌚ ⏳ ⏰ …) is missing, so a `cwd`-scoped
---- list/count/clear/replace silently skips those glyphs even though every
---- buffer-scoped action matches them. Adding the range is a behaviour change.
-local RG_PATTERN = [=[[\x{1F000}-\x{1FFFF}\x{2600}-\x{27FF}\x{2B00}-\x{2BFF}]]=]
+-- Of the Misc Technical block (U+2300-23FF) a character counts alone when
+-- Unicode shows it as an emoji by default (Emoji_Presentation: ⌚ ⌛ ⏩-⏬ ⏰ ⏳),
+-- and one it shows as text by default (⌨ ⏏ ⏭-⏯ ⏱ ⏲ ⏸-⏺) only with the emoji
+-- variation selector. The other characters there (⌘ ⏎ …) are text. Spelled out,
+-- because `\p{Emoji_Presentation}` is unknown to `rg --pcre2`.
+local RG_PATTERN = [=[[\x{1F000}-\x{1FFFF}\x{2600}-\x{27FF}\x{2B00}-\x{2BFF}]=]
+  .. [=[\x{231A}\x{231B}\x{23E9}-\x{23EC}\x{23F0}\x{23F3}]]=]
+  .. [=[|[\x{2328}\x{23CF}\x{23ED}-\x{23EF}\x{23F1}\x{23F2}\x{23F8}-\x{23FA}]\x{FE0F}]=]
 
 ---@type table<string, boolean>  Actions the cwd scope supports.
 local SUPPORTED = { list = true, count = true, clear = true, replace = true }
