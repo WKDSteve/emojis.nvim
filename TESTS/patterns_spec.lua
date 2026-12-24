@@ -25,6 +25,28 @@ return function(H)
 
   -- Misc Technical block (watch/hourglass/media symbols)
   eq(patterns.count("⌚"), 1, "count: watch (Misc Technical)")
+  do
+    -- the property Emoji of that block (emoji-data.txt)
+    local emoji = {}
+    for _, range in ipairs({
+      { 0x231A, 0x231B },
+      { 0x2328, 0x2328 },
+      { 0x23CF, 0x23CF },
+      { 0x23E9, 0x23F3 },
+      { 0x23F8, 0x23FA },
+    }) do
+      for cp = range[1], range[2] do
+        emoji[cp] = true
+      end
+    end
+    local wrong = {}
+    for cp = 0x2300, 0x23FF do
+      if patterns.count(patterns.encode(cp)) ~= (emoji[cp] and 1 or 0) then
+        wrong[#wrong + 1] = ("U+%04X"):format(cp)
+      end
+    end
+    eq(table.concat(wrong, " "), "", "count: in Misc Technical what Unicode calls an emoji, and no text character")
+  end
 
   -- skin-tone modifier: attaches to the preceding base as one grapheme
   do

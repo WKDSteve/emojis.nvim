@@ -89,7 +89,13 @@ local RANGES = {
   -- (incl. Regional Indicator flag letters)
   { 0x2600, 0x27FF }, -- Misc Symbols + Dingbats
   { 0x2B00, 0x2BFF }, -- Misc Symbols and Arrows
-  { 0x2300, 0x23FF }, -- Misc Technical (watch/hourglass/media symbols)
+  -- Misc Technical: only what Unicode gives the property Emoji. The rest of
+  -- the block (⌘ ⌥ ⏎ ⌈ …) is text.
+  { 0x231A, 0x231B }, -- watch, hourglass
+  { 0x2328, 0x2328 }, -- keyboard
+  { 0x23CF, 0x23CF }, -- eject
+  { 0x23E9, 0x23F3 }, -- media symbols, clocks
+  { 0x23F8, 0x23FA }, -- pause, stop, record
 }
 
 ---@type string[]  Base patterns, tried in order
