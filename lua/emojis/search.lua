@@ -298,7 +298,10 @@ function M.run(action, extra_globs, no_ignore)
       },
       vim.schedule_wrap(function(o)
         flush_into(collector, out)
-        on_done(o.code)
+        -- a process a signal ended is `code = 0, signal = N`: its matches are
+        -- cut short, so it has failed (128 + N, what jobstart says)
+        local signal = o.signal or 0
+        on_done(o.code == 0 and signal ~= 0 and 128 + signal or o.code)
       end)
     )
   else
