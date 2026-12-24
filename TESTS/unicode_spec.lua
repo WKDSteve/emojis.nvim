@@ -342,4 +342,23 @@ return function(H)
     pcall(vim.api.nvim_buf_delete, note_buf, { force = true })
     vim.fn.delete(dir, "rf")
   end
+
+  -- a number beyond the last code point is refused, it has no glyph to build
+  for _, query in ipairs({ "99999999999", "U+FFFFFFFFFFFF", "0x110000" }) do
+    local asked = false
+    local real = vim.ui.select
+    vim.ui.select = function()
+      asked = true
+    end
+    local said
+    local fine = pcall(function()
+      said = H.notices(function()
+        require("emojis.unicode").search(query)
+      end)
+    end)
+    vim.ui.select = real
+    H.eq(fine, true, "search: " .. query .. " raises no error")
+    H.eq(said and #said.error, 1, "search: " .. query .. " is reported")
+    H.eq(asked, false, "search: " .. query .. " offers nothing")
+  end
 end

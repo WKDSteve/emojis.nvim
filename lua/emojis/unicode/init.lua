@@ -282,6 +282,10 @@ local function find(query, done)
   local hex = query:match("^[uU]%+(%x+)$") or query:match("^0[xX](%x+)$")
   local cp_query = hex and tonumber(hex, 16) or (query:match("^%d+$") and tonumber(query))
   if cp_query then
+    if cp_query > 0x10FFFF then
+      notify.error(("%s is no Unicode code point (the last one is U+10FFFF)"):format(query))
+      return
+    end
     with_info(cp_query, function(info)
       done({ info })
     end)
