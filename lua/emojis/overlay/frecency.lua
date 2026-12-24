@@ -24,7 +24,6 @@
 --- usage recorded yet" rather than erroring, because losing a usage histogram
 --- must never break emoji insertion.
 
-local uv = vim.uv or vim.loop
 local read = require("lib.nvim.fs.read")
 
 local M = {}
@@ -58,34 +57,36 @@ local function read_file(path)
   return (read(path))
 end
 
----Load the store from disk (once per session).
----@return table<string, {count: integer, last: integer}>
+---The usage on disk, nil when there is no readable store there.
+---@return table<string, {count: integer, last: integer}>|nil
 ---@internal
-local function load()
-  if _store then
-    return _store
-  end
-
-  _store = {}
-
+local function from_disk()
   local data = read_file(M.path())
   if not data or data == "" then
-    return _store
+    return nil
   end
 
   local ok, decoded = pcall(vim.json.decode, data)
   if not ok or type(decoded) ~= "table" then
-    return _store
+    return nil
   end
 
   -- Accept only well-formed entries; a hand-edited or truncated file must not
   -- poison scoring with nil/NaN arithmetic later.
+  local store = {}
   for glyph, entry in pairs(decoded) do
     if type(glyph) == "string" and type(entry) == "table" and type(entry.count) == "number" then
-      _store[glyph] = { count = entry.count, last = type(entry.last) == "number" and entry.last or 0 }
+      store[glyph] = { count = entry.count, last = type(entry.last) == "number" and entry.last or 0 }
     end
   end
+  return store
+end
 
+---Load the store from disk (once per session).
+---@return table<string, {count: integer, last: integer}>
+---@internal
+local function load()
+  _store = _store or from_disk() or {}
   return _store
 end
 
@@ -112,12 +113,8 @@ local function save()
     return
   end
 
-  local fd = uv.fs_open(path, "w", 420)
-  if not fd then
-    return
-  end
-  uv.fs_write(fd, encoded, 0)
-  uv.fs_close(fd)
+  -- not in place: a full disk would leave an empty file and no usage at all
+  require("lib.nvim.fs.write.atomic")(path, encoded, { tag = "emojis-tmp" })
 end
 
 ---Redirect the store (tests, or a user who wants it elsewhere). Drops anything
@@ -169,7 +166,10 @@ function M.record(glyph, weight)
   end
   weight = (type(weight) == "number" and weight > 0) and weight or 1
 
-  local store = load()
+  -- What another Neovim recorded since is on disk only; saving the store of this
+  -- one over it dropped that usage.
+  _store = from_disk() or load()
+  local store = _store
   local entry = store[glyph]
   if entry then
     entry.count = entry.count + weight
