@@ -77,7 +77,7 @@ never mutates the developer's real usage history under `stdpath("data")`.
 | `commands_dispatch_spec.lua` | The dispatch layer: validation refusals, the NO_SCOPE bypass, routing to picker/overlay/nav/search, range precedence, and completion at each position. |
 | `search_spec.lua` | `build_cmd()` glob/no_ignore flags; `apply_across_files()` confirm-gated cwd clear/replace against real files. |
 | `search_files_spec.lua` | cwd clear/replace: the listed file and no namesake, and every other byte kept (CRLF, BOM, final newline). |
-| `insert_mode_spec.lua` | Picker and overlay opened from insert mode, typed into a child Neovim: the emoji goes where the cursor was. |
+| `insert_mode_spec.lua` | Picker and overlay opened from insert mode, typed into a child Neovim: the emoji goes where the cursor was, and the mode goes on after a pick and after a cancel. |
 | `search_run_spec.lua` | `run()`/`finish()`: the guards before the spawn, the chunked line collector (both transports), the four result shapes, the ripgrep pattern. |
 | `picker_spec.lua` | Insert picker: engine selection falls back to `vim.ui.select`, with and without `ui.kit`. |
 | `picker_engine_spec.lua` | The engine matrix against telescope/fzf-lua doubles: entry shapes, selection callbacks, explicit-engine misses. |

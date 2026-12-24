@@ -286,6 +286,7 @@ local function select_fallback(picks)
 
   local function on_choice(idx)
     if not idx then
+      insert.resume(origin)
       return
     end
     local entry = picks[idx]
@@ -302,15 +303,18 @@ local function select_fallback(picks)
       on_select = function(_, idx)
         on_choice(idx)
       end,
+      on_cancel = function()
+        on_choice(nil)
+      end,
     })
   end)
-  if ok then
-    return
+  if not ok then
+    vim.ui.select(items, { prompt = "Insert emoji:" }, function(_, idx)
+      on_choice(idx)
+    end)
   end
-
-  vim.ui.select(items, { prompt = "Insert emoji:" }, function(_, idx)
-    on_choice(idx)
-  end)
+  -- whatever replaced `vim.ui.select` may call back before its own window is gone
+  insert.resume_on_return(origin)
 end
 
 ---Open the insert picker at the cursor (telescope/fzf-lua per
@@ -329,15 +333,13 @@ function M.insert()
 
   if engine == "select" then
     select_fallback(picks)
-    return
+  elseif (engine == "auto" or engine == "telescope") and try_telescope(picks) then
+    insert.resume_on_return(origin)
+  elseif (engine == "auto" or engine == "fzf-lua") and try_fzf_lua(picks) then
+    insert.resume_on_return(origin)
+  else
+    select_fallback(picks)
   end
-  if (engine == "auto" or engine == "telescope") and try_telescope(picks) then
-    return
-  end
-  if (engine == "auto" or engine == "fzf-lua") and try_fzf_lua(picks) then
-    return
-  end
-  select_fallback(picks)
 end
 
 return M

@@ -56,5 +56,128 @@ return function(H)
       end)
     end
   end
+
+  -- The mode the menu was opened from goes on, and typing shows where: `X` is typed after a pick and after a cancel.
+  rpc(
+    "nvim_exec_lua",
+    [[
+      -- a picker that closes its window and says nothing when it is cancelled, like telescope, and one in a
+      -- terminal that calls back while its mode is still on, like fzf-lua
+      function _G.foreign(menu_mode)
+        package.loaded["fzf-lua"] = { fzf_exec = function(items, opts)
+          local buf = vim.api.nvim_create_buf(false, true)
+          local win = vim.api.nvim_open_win(buf, true, { relative = "editor", row = 1, col = 1, width = 9, height = 3 })
+          if menu_mode == "t" then
+            vim.api.nvim_open_term(buf, {})
+            vim.schedule(function() vim.cmd("startinsert") end)
+          else
+            vim.cmd("stopinsert")
+          end
+          vim.keymap.set(menu_mode, "<Esc>", function() vim.api.nvim_win_close(win, true) end, { buffer = buf })
+          vim.keymap.set(menu_mode, "<CR>", function()
+            vim.api.nvim_win_close(win, true)
+            opts.actions["default"]({ items[1] })
+          end, { buffer = buf })
+        end }
+        local cfg = require("emojis.config").get().picker
+        cfg.engine = "fzf-lua"
+        require("emojis").insert()
+        cfg.engine = "select"
+        package.loaded["fzf-lua"] = nil
+      end
+      for lhs, open in pairs({
+        ["<F2>"] = function() require("emojis").insert() end,
+        ["<F3>"] = function() require("emojis").overlay("grid") end,
+        ["<F4>"] = function() require("emojis").overlay("list") end,
+        ["<F5>"] = function() _G.foreign("n") end,
+        ["<F6>"] = function() _G.foreign("t") end,
+      }) do
+        vim.keymap.set({ "n", "i" }, lhs, open)
+      end
+    ]],
+    {}
+  )
+  local function mode()
+    return rpc("nvim_get_mode").mode
+  end
+  local menus = {
+    ["<F2>"] = "picker",
+    ["<F3>"] = "overlay grid",
+    ["<F4>"] = "overlay list",
+    ["<F5>"] = "foreign picker",
+    ["<F6>"] = "terminal picker",
+  }
+  for key, what in pairs(menus) do
+    ---@param before string  what stands before the cursor
+    ---@param after string  and behind it
+    ---@param start "i"|"n"
+    ---@param answer string  the key that ends the menu
+    ---@return string typed  the line after `X`, the glyph as `@`
+    local function run(before, after, start, answer)
+      rpc("nvim_command", "enew!")
+      rpc("nvim_buf_set_lines", 0, 0, -1, false, { before .. after })
+      if start == "i" then
+        rpc("nvim_input", after == "" and "A" or "i")
+        wait(function()
+          return mode() == "i"
+        end)
+      end
+      rpc("nvim_win_set_cursor", 0, { 1, #before })
+      rpc("nvim_input", key)
+      wait(function()
+        return #rpc("nvim_list_wins") > 1 and mode() == (key == "<F6>" and "t" or "n")
+      end)
+      rpc("nvim_input", answer)
+      wait(function()
+        return #rpc("nvim_list_wins") == 1 and (answer == "<Esc>" or line() ~= before .. after) and mode() == start
+      end)
+      eq(mode(), start, what .. ": " .. answer .. " goes back to mode " .. start)
+      if mode() ~= "i" then
+        return (line():gsub("✅", "@"))
+      end
+      rpc("nvim_input", "X")
+      wait(function()
+        return line():find("X", 1, true) ~= nil
+      end)
+      local got = line():gsub("✅", "@")
+      rpc("nvim_input", "<Esc>")
+      wait(function()
+        return mode() == "n"
+      end)
+      return got
+    end
+    for _, text in ipairs({ { "abc", "" }, { "ab", "cd" }, { "", "" }, { "", "ab" }, { "ä漢", "字ö" }, { "x漢字", "" } }) do
+      local before, after = text[1], text[2]
+      local at = ("%s: at %s|%s"):format(what, before, after)
+      eq(run(before, after, "i", "<CR>"), before .. "@X" .. after, at .. ", typing goes on behind the emoji")
+      eq(run(before, after, "i", "<Esc>"), before .. "X" .. after, at .. ", after a cancel where it was")
+    end
+    eq(run("ab", "cd", "n", "<CR>"), "ab@cd", what .. ": from normal mode the emoji goes to the cursor")
+    eq(run("ab", "cd", "n", "<Esc>"), "abcd", what .. ": from normal mode a cancel changes nothing")
+  end
+
+  -- the indent of a line nothing was typed in yet is kept
+  for answer, want in pairs({ ["<CR>"] = "    ✅X", ["<Esc>"] = "    X" }) do
+    rpc("nvim_command", "enew! | setlocal autoindent")
+    rpc("nvim_buf_set_lines", 0, 0, -1, false, { "    a" })
+    rpc("nvim_input", "o<F3>")
+    wait(function()
+      return #rpc("nvim_list_wins") > 1 and mode() == "n"
+    end)
+    rpc("nvim_input", answer)
+    wait(function()
+      return #rpc("nvim_list_wins") == 1 and mode() == "i"
+    end)
+    rpc("nvim_input", "X")
+    wait(function()
+      return rpc("nvim_buf_get_lines", 0, 1, 2, false)[1]:find("X", 1, true) ~= nil
+    end)
+    eq(rpc("nvim_buf_get_lines", 0, 1, 2, false)[1], want, "overlay grid: " .. answer .. " keeps the indent")
+    rpc("nvim_input", "<Esc>")
+    wait(function()
+      return mode() == "n"
+    end)
+  end
+
   vim.fn.jobstop(child)
 end

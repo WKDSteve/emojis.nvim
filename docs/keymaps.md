@@ -8,7 +8,7 @@ the keymap spec in `lua/emojis/bindings/keymaps.lua`). Full overview:
 
 | Key | Mode | Action |
 |---|---|---|
-| `<C-e>` | n, i | Insert picker at the cursor |
+| `<C-e>` | n, i | Insert picker at the cursor; from insert mode, insert mode goes on behind the emoji |
 | `<leader>ee` | n | Quick-insert overlay |
 | `<leader>et` | n, x | Toggle emoji checkbox (line / visual range) |
 | `<leader>ec` | n | Count emojis in the buffer |
