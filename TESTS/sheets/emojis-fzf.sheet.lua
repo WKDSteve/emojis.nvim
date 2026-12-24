@@ -11,8 +11,10 @@ local FZF_BUF = [[(function()
   end
 end)()]]
 
----The text fzf draws.
-local FZF_TEXT = [[table.concat(vim.api.nvim_buf_get_lines(]] .. FZF_BUF .. [[, 0, -1, false), "\n")]]
+---The text fzf draws, "" while there is no terminal: a wait ends at the first error, so it must not raise.
+local FZF_TEXT = [[(function(buf)
+  return buf and table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n") or ""
+end)(]] .. FZF_BUF .. ")"
 
 return {
   id = "emojis.fzf",
