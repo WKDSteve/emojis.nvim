@@ -199,6 +199,15 @@ local function close_then(fn)
   end
 end
 
+---Close the overlay without a pick: back to what the user was doing.
+---@return nil
+---@internal
+local function cancel()
+  close_then(function()
+    insert.resume(origin)
+  end)
+end
+
 ---Move the grid cursor by (drow, dcol), clamped to the populated cells.
 ---@param drow integer
 ---@param dcol integer
@@ -294,12 +303,8 @@ local function bind(show_keys)
   end)
 
   nmap("<CR>", submit)
-  nmap("<Esc>", function()
-    close_then()
-  end)
-  nmap("q", function()
-    close_then()
-  end)
+  nmap("<Esc>", cancel)
+  nmap("q", cancel)
 
   -- Type-to-filter. `list` mode has had this via kit.chooser from the start;
   -- the grid had no way to narrow at all, so finding one glyph in a full grid
@@ -401,7 +406,13 @@ function open_grid(kit, cfg, items, show_keys, all)
   }
 
   surf:on_close(function()
-    state = nil
+    -- `close_then` has cleared the state before; else the window was closed some other way
+    if state and state.surf == surf then
+      state = nil
+      vim.schedule(function()
+        insert.resume(origin)
+      end)
+    end
   end)
 
   bind(show_keys)
@@ -432,6 +443,9 @@ local function open_list(kit, cfg, items)
         end)
       end
     end,
+    on_cancel = function()
+      insert.resume(origin)
+    end,
   })
 end
 
@@ -453,6 +467,7 @@ function M.open(mode)
 
   -- Re-opening while already open would strand the old float (its buffer-local
   -- maps are the only way to close it).
+  local reopened = state ~= nil
   if state then
     close_then()
   end
@@ -469,7 +484,8 @@ function M.open(mode)
     return
   end
 
-  origin = insert.origin()
+  -- opened again over itself, it still was called from where it was called from
+  origin = insert.origin() or (reopened and origin or nil)
   if mode == "list" then
     open_list(kit, cfg, items)
   else
@@ -480,7 +496,7 @@ end
 ---Close the overlay if open.
 ---@return nil
 function M.close()
-  close_then()
+  cancel()
 end
 
 ---@return boolean
