@@ -361,4 +361,23 @@ return function(H)
     H.eq(said and #said.error, 1, "search: " .. query .. " is reported")
     H.eq(asked, false, "search: " .. query .. " offers nothing")
   end
+
+  -- inserting into a buffer that takes no text is a message, not a Lua error
+  do
+    local buf = H.scratch()
+    vim.bo[buf].modifiable = false
+    local real = vim.ui.select
+    vim.ui.select = function(items, _, on_choice)
+      on_choice(items[1])
+    end
+    local said
+    local fine = pcall(function()
+      said = H.notices(function()
+        require("emojis.unicode").search("U+1F680", true)
+      end)
+    end)
+    vim.ui.select = real
+    H.eq(fine, true, "search!: a buffer that is not modifiable raises no error")
+    H.eq(said and said.error[1], "buffer is not modifiable", "search!: and is reported")
+  end
 end
