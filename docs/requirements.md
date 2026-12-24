@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Neovim | **0.9+** |
+| Neovim | **0.11+** |
 | [lib.nvim](https://github.com/WKDSteve/lib.nvim) | required — `:Emojis` is registered through `lib.nvim.bindings.usercmd.composer`, with no fallback, and the opt-in preset's keymap registry (`bindings/keymaps.lua`) bare-requires `lib.nvim.bindings.keymap` directly for its which-key-aware API, also with no fallback. (`notify`/`map` in `util/lib.lua` specifically stay soft — native fallback if `lib.nvim` were somehow missing — but only for the plugin's own internal, primitive call sites such as the overlay's grid keys; treat the dependency as required overall.) |
 
 Optional, detected at runtime and degrading to nothing when absent:

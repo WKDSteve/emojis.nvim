@@ -79,7 +79,7 @@ return function(H)
     local rec = report()
     eq(rec.raised, nil, "check: runs to completion")
     eq(rec.start[1], "emojis", "check: opens its own section")
-    ok(said(rec, "ok", "Neovim >= 0.9"), "check: the Neovim version gate")
+    ok(said(rec, "ok", "Neovim >= 0.11"), "check: the Neovim version gate")
     ok(said(rec, "ok", "usercmd.composer available"), "check: lib.nvim's composer is the hard dependency")
     ok(said(rec, "ok", "ui.kit available"), "check: ui.kit powers the overlay")
     ok(said(rec, "ok", "vim.ui.select is available"), "check: the picker fallback")
@@ -130,7 +130,7 @@ return function(H)
   do
     local real_has = vim.fn.has
     vim.fn.has = function(feature)
-      if feature == "nvim-0.9" then
+      if feature == "nvim-0.11" then
         return 0
       end
       return real_has(feature)
@@ -138,7 +138,7 @@ return function(H)
     local rec = report()
     vim.fn.has = real_has
 
-    ok(said(rec, "warn", "Neovim 0.9+ recommended"), "check: an old Neovim is a warning, not an error")
+    ok(said(rec, "warn", "Neovim 0.11+ recommended"), "check: an old Neovim is a warning, not an error")
     eq(#rec.error, 0, "check: ... and does not stop the rest of the report")
   end
 
