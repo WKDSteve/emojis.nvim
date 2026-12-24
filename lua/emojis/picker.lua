@@ -13,6 +13,9 @@ local insert = require("emojis.core.insert")
 
 local M = {}
 
+---@type Emojis.InsertOrigin|nil  Where the picker that is open was called from.
+local origin = nil
+
 ---Insert `icon` at the cursor position in the current buffer/window. Thin alias
 ---for the shared helper, which also records the use for the overlay's frecency
 ---ordering.
@@ -20,7 +23,7 @@ local M = {}
 ---@return nil
 ---@internal
 local function insert_at_cursor(icon)
-  insert.at_cursor(icon)
+  insert.at_cursor(icon, origin)
 end
 
 ---@type string  Search terms shown for a glyph that only usage put in the list.
@@ -314,6 +317,7 @@ end
 ---`config.picker.engine`, else vim.ui.select).
 ---@return nil
 function M.insert()
+  origin = insert.origin()
   local picks = config.get().picks
   if type(picks) ~= "table" or #picks == 0 then
     notify.warn("no emojis configured for the picker")
