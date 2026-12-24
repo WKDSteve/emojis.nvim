@@ -378,6 +378,6 @@ return function(H)
     end)
     vim.ui.select = real
     H.eq(fine, true, "search!: a buffer that is not modifiable raises no error")
-    H.eq(said and said.error[1], "buffer is not modifiable", "search!: and is reported")
+    H.eq(said and said.warn[1], "the buffer is not modifiable, nothing inserted: 🚀", "search!: and is reported")
   end
 end

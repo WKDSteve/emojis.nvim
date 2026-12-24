@@ -287,14 +287,18 @@ local function select_fallback(picks)
     items[i] = display_of(picks[i])
   end
 
+  -- the menu stays open while another window is entered
+  local place = insert.place()
+
   local function on_choice(idx)
     if not idx then
+      place.release()
       insert.resume(origin)
       return
     end
     local entry = picks[idx]
     if entry then
-      insert_at_cursor(entry[1])
+      insert.at_cursor(entry[1], origin, place)
     end
   end
 

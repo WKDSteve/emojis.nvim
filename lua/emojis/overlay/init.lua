@@ -31,6 +31,29 @@ local M = {}
 ---@type Emojis.InsertOrigin|nil  Where the overlay that is open was called from.
 local origin = nil
 
+---@type Emojis.Place|nil  Where the glyph goes: the overlay stays open while another window is entered.
+local place = nil
+
+---What to do once the overlay is closed: insert `glyph`, or without one go back
+---to what the user was doing. Asked before the close, which is over a tick later:
+---by then the overlay may have been opened again from elsewhere.
+---@param glyph? string
+---@return fun()
+---@internal
+local function finish(glyph)
+  local from, at = origin, place
+  return function()
+    if glyph then
+      insert.at_cursor(glyph, from, at)
+      return
+    end
+    if at then
+      at.release()
+    end
+    insert.resume(from)
+  end
+end
+
 ---@type string[]  Hotkey labels for `grid_keys`, in cell order (home row first).
 local HOTKEYS = {
   "a",
@@ -203,9 +226,7 @@ end
 ---@return nil
 ---@internal
 local function cancel()
-  close_then(function()
-    insert.resume(origin)
-  end)
+  close_then(finish())
 end
 
 ---Move the grid cursor by (drow, dcol), clamped to the populated cells.
@@ -257,9 +278,7 @@ local function submit()
   if not entry then
     return
   end
-  close_then(function()
-    insert.at_cursor(entry[1], origin)
-  end)
+  close_then(finish(entry[1]))
 end
 
 ---Bind the grid's keys on the overlay buffer.
@@ -354,9 +373,7 @@ local function bind(show_keys)
       local key, entry = HOTKEYS[i], state.items[i]
       if key then
         nmap(key, function()
-          close_then(function()
-            insert.at_cursor(entry[1], origin)
-          end)
+          close_then(finish(entry[1]))
         end)
       end
     end
@@ -409,9 +426,7 @@ function open_grid(kit, cfg, items, show_keys, all)
     -- `close_then` has cleared the state before; else the window was closed some other way
     if state and state.surf == surf then
       state = nil
-      vim.schedule(function()
-        insert.resume(origin)
-      end)
+      vim.schedule(finish())
     end
   end)
 
@@ -438,14 +453,10 @@ local function open_list(kit, cfg, items)
     on_select = function(_, idx)
       local entry = items[idx]
       if entry then
-        vim.schedule(function()
-          insert.at_cursor(entry[1], origin)
-        end)
+        vim.schedule(finish(entry[1]))
       end
     end,
-    on_cancel = function()
-      insert.resume(origin)
-    end,
+    on_cancel = finish(),
   })
 end
 
@@ -467,7 +478,7 @@ function M.open(mode)
 
   -- Re-opening while already open would strand the old float (its buffer-local
   -- maps are the only way to close it).
-  local reopened = state ~= nil
+  local inside = state ~= nil and api.nvim_get_current_win() == state.surf.winid
   if state then
     close_then()
   end
@@ -485,7 +496,13 @@ function M.open(mode)
   end
 
   -- opened again over itself, it still was called from where it was called from
-  origin = insert.origin() or (reopened and origin or nil)
+  origin = insert.origin() or (inside and origin or nil)
+  if not (inside and place) then
+    if place then
+      place.release()
+    end
+    place = insert.place()
+  end
   if mode == "list" then
     open_list(kit, cfg, items)
   else

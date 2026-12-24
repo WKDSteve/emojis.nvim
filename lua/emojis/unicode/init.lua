@@ -275,7 +275,7 @@ local match, open_table
 ---when the UCD data is cached (or not needed), else after the background
 ---download.
 ---@param query string
----@param done fun(results: Emojis.Unicode.Info[])
+---@param done fun(results: Emojis.Unicode.Info[]|nil)  nil when it was refused, which is reported here
 ---@return nil
 ---@internal
 local function find(query, done)
@@ -284,6 +284,7 @@ local function find(query, done)
   if cp_query then
     if cp_query > 0x10FFFF then
       notify.error(("%s is no Unicode code point (the last one is U+10FFFF)"):format(query))
+      done(nil)
       return
     end
     with_info(cp_query, function(info)
@@ -356,9 +357,17 @@ function M.search(query, insert)
     return
   end
 
+  -- the names may have to be loaded first, and the list stays open while another window is entered
+  local place = insert and require("emojis.core.insert").place(true) or nil
+
   find(query, function(results)
-    if #results == 0 then
-      notify.info(("no match for %q"):format(query))
+    if not results or #results == 0 then
+      if place then
+        place.release()
+      end
+      if results then
+        notify.info(("no match for %q"):format(query))
+      end
       return
     end
 
@@ -369,14 +378,15 @@ function M.search(query, insert)
       end,
     }, function(choice)
       if not choice then
+        if place then
+          place.release()
+        end
         return
       end
-      if insert then
-        if not pcall(vim.api.nvim_put, { choice.glyph }, "c", true, true) then
-          notify.error("buffer is not modifiable")
-          return
+      if place then
+        if require("emojis.core.insert").put_at(choice.glyph, place) then
+          record_use(choice.glyph, choice.cp)
         end
-        record_use(choice.glyph, choice.cp)
       else
         record_use(choice.glyph, choice.cp, LOOKUP_WEIGHT)
         notify.info(("%s  %s  %s"):format(choice.hex, choice.glyph, choice.name or "(name unknown)"))
