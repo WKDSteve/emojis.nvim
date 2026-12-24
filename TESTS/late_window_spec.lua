@@ -55,7 +55,7 @@ return function(H)
     return table.concat(api.nvim_buf_get_lines(t.buf, 0, -1, false), "|")
   end
   local function marks()
-    return #api.nvim_buf_get_extmarks(a.buf, api.nvim_create_namespace("emojis.hold"), 0, -1, {})
+    return #api.nvim_buf_get_extmarks(a.buf, api.nvim_create_namespace("lib.nvim.buffer.hold"), 0, -1, {})
   end
 
   local before_cursor = "a✅2"

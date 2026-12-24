@@ -24,6 +24,12 @@ function M.check()
   -- :Emojis command layer as of the composer migration, no fallback.
   if pcall(require, "lib.nvim.bindings.usercmd.composer") then
     vim.health.ok("lib.nvim.bindings.usercmd.composer available (:Emojis command layer)")
+    if not pcall(require, "lib.nvim.buffer.hold") then
+      vim.health.error(
+        "lib.nvim.buffer.hold not found — this lib.nvim is too old, inserting a glyph will fail",
+        { 'Update "WKDSteve/lib.nvim"' }
+      )
+    end
   else
     vim.health.error(
       ":Emojis will fail to register — lib.nvim.bindings.usercmd.composer not found",
