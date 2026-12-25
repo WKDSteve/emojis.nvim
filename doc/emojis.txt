@@ -43,7 +43,8 @@ via `lib.nvim.bindings.usercmd.composer`.
     float (no overlay without it)
   - curl — only to download the Unicode name data once, see |emojis-unicode|
   - telescope.nvim or fzf-lua — optional; live-search picker for `:Emojis
-    insert` (`picker.engine = "auto"`), falls back to `vim.ui.select`
+    insert` (`picker.engine = "auto"`), falls back to `vim.ui.select`, also
+    with a lib.nvim without `lib.nvim.pick.serves`
   - lib.nvim (WKDSteve/lib.nvim) — required; the `:Emojis` command is
     registered via `lib.nvim.bindings.usercmd.composer`, with no fallback
     (`notify`/`map` specifically still degrade to a native fallback if
@@ -212,7 +213,8 @@ picker.engine ~
   Insert-picker engine: `"auto"` tries telescope.nvim then fzf-lua (both
   optional), falling back to `vim.ui.select`; `"telescope"`/`"fzf-lua"` force
   one (still falling back if not installed); `"select"` always uses
-  `vim.ui.select`. Default: `"auto"`.
+  `vim.ui.select`. The engine pickers.nvim is set to plays no part. Default:
+  `"auto"`.
 
 overlay.mode ~
   Default interaction mode for `:Emojis overlay`: `"grid"` (hjkl/arrows +
@@ -451,7 +453,8 @@ Checks:
     command layer, no fallback)
   - `lib.nvim.buffer.hold` available (an older lib.nvim cannot insert)
   - `ui.kit` available (overlay)
-  - `vim.ui.select` available, telescope.nvim / fzf-lua found (insert picker)
+  - `vim.ui.select` available, telescope.nvim / fzf-lua found (insert picker),
+    and a lib.nvim that can ask for them (`lib.nvim.pick.serves`)
   - usage recording left on by one of the two `frecency` switches
   - Unicode name data cached, or `curl` available to fetch it
   - cascade.nvim found (optional)

@@ -58,28 +58,16 @@ return function(H)
     eq(items[3], "🚀  rocket", "display: a pick without terms is glyph + label only")
   end
 
-  -- Telescope matches against label + terms, so "ampel" or "gruen" finds the circles.
-  do
+  -- An engine matches against label + terms, so "ampel" or "gruen" finds the circles. (A lib.nvim without
+  -- `pick.serves` cannot be asked for an engine.)
+  if type(require("lib.nvim.pick").serves) == "function" then
     config.setup({ picks = PICKS, picker = { engine = "telescope" } })
-    local ordinals = {}
-    package.loaded["telescope.pickers"] = {
-      new = function()
-        return { find = function() end }
-      end,
-    }
-    package.loaded["telescope.finders"] = {
-      new_table = function(opts)
-        for i = 1, #opts.results do
-          ordinals[i] = opts.entry_maker(opts.results[i]).ordinal
-        end
-      end,
-    }
-    package.loaded["telescope.config"] = { values = { generic_sorter = function() end } }
-    package.loaded["telescope.actions"] = {}
-    package.loaded["telescope.actions.state"] = {}
+    local fake = require("lib.nvim.pick").testing.fake()
     picker.insert()
-    for _, name in ipairs({ "pickers", "finders", "config", "actions", "actions.state" }) do
-      package.loaded["telescope." .. name] = nil
+    fake:restore()
+    local opts, ordinals = fake.calls[1].opts, {}
+    for i, entry in ipairs(opts.items) do
+      ordinals[i] = opts.text(entry)
     end
     eq(ordinals[2], "green_circle grün gruen ampel", "telescope: the ordinal is label + search terms")
     eq(ordinals[3], "rocket", "telescope: a pick without terms sorts by its label")

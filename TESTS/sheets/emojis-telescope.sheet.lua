@@ -12,6 +12,10 @@ return {
       lua = [[dofile(vim.fn.getcwd() .. "/TESTS/sheets/_helpers.lua").add_deps("telescope.nvim", "plenary.nvim")]],
       reason = "telescope.nvim and plenary.nvim are not beside this repository",
     },
+    {
+      lua = [[type(require("lib.nvim.pick").serves) == "function"]],
+      reason = "this lib.nvim has no lib.nvim.pick.serves, the engine cannot be asked for",
+    },
   },
   steps = {
     {
@@ -28,8 +32,10 @@ return {
       end
       _G.selected = function()
         local entry = _G.picker() and state.get_selected_entry()
-        return entry and entry.value[2]
+        -- the row lib.nvim.pick made: its own value holds the shown text
+        return entry and entry.display:match("^%S+  (%S+)")
       end
+      vim.keymap.set({ "n", "i", "x" }, "<F2>", function() require("emojis").insert() end)
       _G.set("abcd")
       vim.api.nvim_win_set_cursor(0, { 1, 1 })]],
     },
@@ -50,5 +56,58 @@ return {
     { input = "<CR>" },
     { wait = [[_G.picker() == nil and _G.text() ~= "abcd"]], note = "the picker closes and the glyph is there" },
     { expect = [[_G.text() == "a🐛bcd"]], note = "inserted exactly at the cursor" },
+
+    { lua = [[_G.set("abcd") vim.api.nvim_win_set_cursor(0, { 1, 1 })]] },
+    { input = ":Emojis insert<CR><CR>", note = "<CR> before the list is there" },
+    { wait = [[_G.picker() == nil]] },
+    { steady = 200 },
+    { expect = [[_G.text():find("🐛", 1, true) == nil]], note = "never the glyph of the last list" },
+
+    {
+      lua = [[vim.cmd("stopinsert") _G.set("ä漢") vim.api.nvim_win_set_cursor(0, { 1, 2 })]],
+      note = "Normal mode, the cursor on the 漢",
+    },
+    { input = "<F2>" },
+    { wait = [[_G.results() >= 60]] },
+    { input = "white_check_mark" },
+    { wait = [[_G.selected() == "white_check_mark"]] },
+    { input = "<CR>" },
+    { wait = [[_G.picker() == nil and _G.text() ~= "ä漢"]] },
+    { steady = 100 },
+    { expect = [[_G.text() == "ä✅漢"]] },
+
+    {
+      lua = [[vim.cmd("stopinsert") _G.set("ä漢") vim.api.nvim_win_set_cursor(0, { 1, 2 })]],
+      note = "Visual mode: nothing is replaced",
+    },
+    { input = "v" },
+    { wait = [[vim.fn.mode() == "v"]] },
+    { input = "<F2>" },
+    { wait = [[_G.results() >= 60]] },
+    { input = "white_check_mark" },
+    { wait = [[_G.selected() == "white_check_mark"]] },
+    { input = "<CR>" },
+    { wait = [[_G.picker() == nil and _G.text() ~= "ä漢"]] },
+    { steady = 100 },
+    { expect = [[_G.text() == "ä✅漢"]] },
+
+    {
+      lua = [[vim.cmd("stopinsert") _G.set("ä漢") vim.api.nvim_win_set_cursor(0, { 1, 2 })]],
+      note = "Insert mode goes on behind the glyph",
+    },
+    { input = "i" },
+    { wait = [[vim.fn.mode() == "i"]] },
+    { input = "<F2>" },
+    { wait = [[_G.results() >= 60]] },
+    { input = "white_check_mark" },
+    { wait = [[_G.selected() == "white_check_mark"]] },
+    { input = "<CR>" },
+    { wait = [[_G.picker() == nil and _G.text() ~= "ä漢"]] },
+    { wait = [[vim.fn.mode() == "i"]] },
+    { input = "X" },
+    { wait = [[_G.text():find("X", 1, true) ~= nil]] },
+    { steady = 100 },
+    { expect = [[_G.text() == "ä✅X漢"]] },
+    { input = "<Esc>" },
   },
 }

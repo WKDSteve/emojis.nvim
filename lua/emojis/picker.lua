@@ -2,10 +2,8 @@
 --- Insert an emoji at the cursor — telescope/fzf-lua if available, else vim.ui.select.
 ---
 --- telescope.nvim and fzf-lua are optional soft dependencies for a live-search
---- picker over the full catalog (`config.picker.engine`); `vim.ui.select` is
---- the built-in fallback and always works. Selection is mapped back to the
---- configured picks by value, not by parsing the display string, which is
---- robust against labels that contain spaces.
+--- picker over the full catalog (`config.picker.engine`), opened through
+--- `lib.nvim.pick`; `vim.ui.select` is the built-in fallback and always works.
 
 local notify = require("emojis.util.notify")
 local config = require("emojis.config")
@@ -16,13 +14,20 @@ local M = {}
 ---@type Emojis.InsertOrigin|nil  Where the picker that is open was called from.
 local origin = nil
 
----Insert `icon` at the cursor position in the current buffer/window. Thin alias
----for the shared helper, which also records the use for the overlay's frecency
----ordering.
+---Insert `icon` at the cursor of the window and buffer the picker was opened
+---from. When another one is current by now, nothing is inserted and a message
+---names the glyph. The shared helper also records the use for the overlay's
+---frecency ordering.
 ---@param icon string
+---@param win integer
+---@param buf integer
 ---@return nil
 ---@internal
-local function insert_at_cursor(icon)
+local function insert_where_asked(icon, win, buf)
+  if vim.api.nvim_get_current_win() ~= win or vim.api.nvim_get_current_buf() ~= buf then
+    notify.warn(("the place the glyph was picked for is gone, nothing inserted: %s"):format(icon))
+    return
+  end
   insert.at_cursor(icon, origin)
 end
 
@@ -197,82 +202,55 @@ function M.entries(picks, buf)
   return frecency.rank(out, bonus, use_usage)
 end
 
----Try the telescope.nvim picker. Returns true if it took over.
+---@type table<string, Lib.Pick.Engine[]>  `picker.engine` -> the engines asked for, in this order.
+local ENGINES = {
+  auto = { "telescope", "fzf-lua" },
+  telescope = { "telescope" },
+  ["fzf-lua"] = { "fzf-lua" },
+}
+
+---@type boolean  The message about an old lib.nvim was shown.
+local told = false
+
+---Open the list on one of `engines` (`lib.nvim.pick`). False when none of them
+---is there, or when lib.nvim is too old to ask for one.
 ---@param picks Emojis.Config.PickEntry[]
+---@param engines Lib.Pick.Engine[]
 ---@return boolean
 ---@internal
-local function try_telescope(picks)
-  local ok_p, pickers = pcall(require, "telescope.pickers")
-  local ok_f, finders = pcall(require, "telescope.finders")
-  local ok_c, conf = pcall(require, "telescope.config")
-  local ok_a, actions = pcall(require, "telescope.actions")
-  local ok_s, action_state = pcall(require, "telescope.actions.state")
-  if not (ok_p and ok_f and ok_c and ok_a and ok_s) then
+local function try_engines(picks, engines)
+  local has_pick, pick = pcall(require, "lib.nvim.pick")
+  if not (has_pick and type(pick.serves) == "function") then
+    if not told and (pcall(require, "telescope.pickers") or pcall(require, "fzf-lua")) then
+      told = true
+      notify.warn("telescope and fzf-lua need lib.nvim.pick.serves, update lib.nvim (until then: vim.ui.select)")
+    end
+    return false
+  end
+  if not pick.serves(engines) then
     return false
   end
 
-  pickers
-    .new({}, {
-      prompt_title = "Insert emoji",
-      finder = finders.new_table({
-        results = picks,
-        entry_maker = function(entry)
-          return { value = entry, display = display_of(entry), ordinal = ordinal_of(entry) }
-        end,
-      }),
-      sorter = conf.values.generic_sorter({}),
-      attach_mappings = function(prompt_bufnr, _)
-        actions.select_default:replace(function()
-          -- The picker's own selection, nil until its list is there: get_selected_entry() is one global for all
-          -- pickers and still names the entry of the last one until then.
-          local picker = action_state.get_current_picker(prompt_bufnr)
-          local selection = picker and picker:get_selection()
-          actions.close(prompt_bufnr)
-          if selection then
-            -- actions.close() compensates ahead of time for leaving the prompt's insert mode: the cursor
-            -- of the window is one to the right until that has happened, so right now the glyph would
-            -- land one character off.
-            vim.schedule(function()
-              insert_at_cursor(selection.value[1])
-            end)
-          end
-        end)
-        return true
-      end,
-    })
-    :find()
-
-  return true
-end
-
----Try the fzf-lua picker. Returns true if it took over.
----@param picks Emojis.Config.PickEntry[]
----@return boolean
----@internal
-local function try_fzf_lua(picks)
-  local ok, fzf_lua = pcall(require, "fzf-lua")
-  if not ok then
-    return false
-  end
-
-  local items, by_display = {}, {}
-  for i = 1, #picks do
-    local display = display_of(picks[i])
-    items[i] = display
-    by_display[display] = picks[i][1]
-  end
-
-  fzf_lua.fzf_exec(items, {
-    prompt = "Insert emoji> ",
-    actions = {
-      ["default"] = function(selected)
-        local icon = selected and by_display[selected[1]]
-        if icon then
-          insert_at_cursor(icon)
-        end
-      end,
-    },
+  local win, buf = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf()
+  local handle, reason = pick.list({
+    engine = engines,
+    title = "Insert emoji",
+    items = picks,
+    format = function(entry)
+      return { { display_of(entry) } }
+    end,
+    text = ordinal_of,
+    marks = false,
+    on_select = function(entry)
+      insert_where_asked(entry[1], win, buf)
+    end,
   })
+  if handle then
+    insert.resume_on_return(origin)
+  else
+    notify.error("the picker did not open: " .. tostring(reason))
+    insert.resume(origin)
+  end
   return true
 end
 
@@ -338,13 +316,7 @@ function M.insert()
   picks = M.entries(picks, vim.api.nvim_get_current_buf())
   local engine = config.get().picker.engine
 
-  if engine == "select" then
-    select_fallback(picks)
-  elseif (engine == "auto" or engine == "telescope") and try_telescope(picks) then
-    insert.resume_on_return(origin)
-  elseif (engine == "auto" or engine == "fzf-lua") and try_fzf_lua(picks) then
-    insert.resume_on_return(origin)
-  else
+  if not (ENGINES[engine] and try_engines(picks, ENGINES[engine])) then
     select_fallback(picks)
   end
 end

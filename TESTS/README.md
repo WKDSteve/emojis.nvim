@@ -46,7 +46,8 @@ each cut at one seam, replaced *before* the code under test runs:
 | --- | --- | --- |
 | `rg`, via `vim.system` | `vim.system` / `vim.fn.executable` | `search_run_spec.lua` |
 | `rg`, on a Neovim without `vim.system` | `vim.fn.jobstart` | `search_run_spec.lua` |
-| telescope.nvim / fzf-lua | `package.loaded["telescope.*"]`, `package.loaded["fzf-lua"]` | `picker_engine_spec.lua`, `health_spec.lua` |
+| telescope.nvim / fzf-lua | `lib.nvim.pick.testing.fake()`, told which engines are there | `picker_engine_spec.lua`, `picker_usage_spec.lua` |
+| telescope.nvim / fzf-lua installed or not | `package.loaded["telescope.pickers"]`, `package.loaded["fzf-lua"]` | `health_spec.lua`, `picker_engine_spec.lua` (an old lib.nvim) |
 
 The same technique covers the "dependency is not installed" branches: a
 `package.preload` entry that raises makes `require` fail, which is how the
@@ -78,10 +79,10 @@ never mutates the developer's real usage history under `stdpath("data")`.
 | `commands_dispatch_spec.lua` | The dispatch layer: validation refusals, the NO_SCOPE bypass, routing to picker/overlay/nav/search, range precedence, and completion at each position. |
 | `search_spec.lua` | `build_cmd()` glob/no_ignore flags; `apply_across_files()` confirm-gated cwd clear/replace against real files. |
 | `search_files_spec.lua` | cwd clear/replace: the listed file and no namesake, and every other byte kept (CRLF, BOM, final newline). |
-| `insert_mode_spec.lua` | Picker and overlay opened from insert mode, typed into a child Neovim: the emoji goes where the cursor was, and the mode goes on after a pick and after a cancel. |
+| `insert_mode_spec.lua` | Picker and overlay opened from insert mode, typed into a child Neovim: the emoji goes where the cursor was, and the mode goes on after a pick and after a cancel; from normal and visual mode, too. |
 | `search_run_spec.lua` | `run()`/`finish()`: the guards before the spawn, the chunked line collector (both transports), the four result shapes, the ripgrep pattern. |
 | `picker_spec.lua` | Insert picker: engine selection falls back to `vim.ui.select`, with and without `ui.kit`. |
-| `picker_engine_spec.lua` | The engine matrix against telescope/fzf-lua doubles: entry shapes, selection callbacks, explicit-engine misses. |
+| `picker_engine_spec.lua` | The engine matrix against the stand-in of `lib.nvim.pick`: which engine is asked for, what it is handed, explicit-engine misses, an engine that does not open, a place that is gone, a lib.nvim without `pick.serves` (all but that last one need a lib.nvim that has it). |
 | `frecency_spec.lua` | The usage store: path, persistence, degraded files, decay arithmetic, `reset()`, and one pinned bug. |
 | `overlay_spec.lua` | Quick-insert overlay: grid/grid_keys/list modes, frecency reordering, config validation. |
 | `overlay_modes_spec.lua` | The overlay driven by its own keymaps: grid motion, hotkeys, the `/` filter, list mode, `entries()` limits and the two "nothing to show" paths. |
@@ -102,10 +103,11 @@ left out, with the reason:
   each of its ~60 entries individually.
 - **`plugin/emojis.lua`** — a three-line `vim.g.loaded_emojis` guard (the suite
   starts with `-u NONE`, so it is not even sourced).
-- **The real picker backends** — telescope.nvim and fzf-lua are optional and
-  are not checked out in CI; `picker_engine_spec.lua` covers everything the
-  plugin hands them and everything it does with what they hand back, but not
-  their own rendering.
+- **The real picker backends** — optional; `picker_engine_spec.lua` covers
+  everything the plugin hands to `lib.nvim.pick` and everything it does with
+  what comes back. The engines themselves are in the sheets `emojis.telescope`,
+  `emojis.insert-search`, `emojis.fzf` and `emojis.insert-fzf`, which are
+  skipped where the engine (or a lib.nvim with `pick.serves`) is missing.
 - **The real `rg` process** — every branch around it is covered from recorded
   stdout, including the chunk boundaries neither transport protects against;
   actually running ripgrep would test ripgrep.
