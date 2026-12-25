@@ -62,6 +62,16 @@ function M.check()
   else
     vim.health.info("neither telescope.nvim nor fzf-lua found — insert picker uses vim.ui.select")
   end
+  if (has_telescope or has_fzf_lua) and engine ~= "select" then
+    local has_pick, pick = pcall(require, "lib.nvim.pick")
+    if not (has_pick and type(pick.serves) == "function") then
+      vim.health.warn(
+        "lib.nvim.pick.serves not found — this lib.nvim is too old for telescope.nvim and fzf-lua, "
+          .. "insert picker uses vim.ui.select",
+        { 'Update "WKDSteve/lib.nvim"' }
+      )
+    end
+  end
 
   -- One usage store feeds both: switching off one of them leaves the recording on, which surprises a user who
   -- set `overlay.frecency = false` before `picker.frecency` existed.

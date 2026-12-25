@@ -12,6 +12,10 @@ return {
       lua = [[dofile(vim.fn.getcwd() .. "/TESTS/sheets/_helpers.lua").add_deps("telescope.nvim", "plenary.nvim")]],
       reason = "telescope.nvim and plenary.nvim are not beside this repository",
     },
+    {
+      lua = [[type(require("lib.nvim.pick").serves) == "function"]],
+      reason = "this lib.nvim has no lib.nvim.pick.serves, the engine cannot be asked for",
+    },
   },
   steps = {
     {
@@ -28,11 +32,11 @@ return {
       end
       _G.selected = function()
         local entry = _G.picker() and state.get_selected_entry()
-        return entry and entry.value[2] or ""
+        return entry and entry.display:match("^%S+  (%S+)") or ""
       end
       _G.terms = function()
         local entry = _G.picker() and state.get_selected_entry()
-        return " " .. (entry and entry.value[3] or "") .. " "
+        return " " .. (entry and entry.ordinal or "") .. " "
       end
       vim.api.nvim_buf_set_lines(0, 0, -1, false, { "- ⛅ ⛅ status → next", "abcd" })
       vim.api.nvim_win_set_cursor(0, { 2, 1 })]],

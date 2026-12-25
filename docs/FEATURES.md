@@ -105,12 +105,17 @@ project. Defaulting the confirmation dialog to "cancel" means a stray
 `:Emojis insert` opens a fuzzy picker at the cursor over the full catalog
 (450+ entries, `opts.picks`), inserting the chosen glyph. Engine
 auto-detected (`picker.engine = "auto"`): telescope.nvim or fzf-lua if
-installed, else `vim.ui.select`. Every insertion — from here and from the
+installed, else `vim.ui.select`. The two are opened through `lib.nvim.pick`;
+with pickers.nvim installed the list has its extras as well (the hint at its
+cheatsheet, which takes one row of the list on fzf-lua, and `<Esc>` twice to
+leave fzf). Every insertion — from here and from the
 overlay — is recorded for frecency-based overlay reordering.
 
 The glyph goes where the menu was opened, also when another window was entered
 before the pick. When that line is gone by then, nothing is inserted and a
-message names the glyph.
+message names the glyph. A list of telescope or fzf-lua closes before the
+glyph is inserted: when the window or its buffer is another one by then, the
+same message comes and nothing is inserted.
 
 ### Bigger catalog, German search, usage order (2026-11-18)
 

@@ -61,9 +61,10 @@ return function(H)
     "nvim_exec_lua",
     [[
       -- a picker that closes its window and says nothing when it is cancelled, like telescope, and one in a
-      -- terminal that calls back while its mode is still on, like fzf-lua
-      function _G.foreign(menu_mode)
-        package.loaded["fzf-lua"] = { fzf_exec = function(items, opts)
+      -- terminal that calls back while its mode is still on, like fzf-lua, or (`patient`) once it is over, like pickers.nvim
+      function _G.foreign(menu_mode, patient)
+        local pick = require("lib.nvim.pick")
+        pick.register("foreign", { serves = function() return true end, list = function(opts)
           local buf = vim.api.nvim_create_buf(false, true)
           local win = vim.api.nvim_open_win(buf, true, { relative = "editor", row = 1, col = 1, width = 9, height = 3 })
           if menu_mode == "t" then
@@ -75,14 +76,17 @@ return function(H)
           vim.keymap.set(menu_mode, "<Esc>", function() vim.api.nvim_win_close(win, true) end, { buffer = buf })
           vim.keymap.set(menu_mode, "<CR>", function()
             vim.api.nvim_win_close(win, true)
-            opts.actions["default"]({ items[1] })
+            local function answer() opts.on_select(opts.items[1]) end
+            if not patient then return answer() end
+            vim.api.nvim_create_autocmd("ModeChanged", { pattern = "t:*", once = true, callback = vim.schedule_wrap(answer) })
           end, { buffer = buf })
-        end }
+          return { is_closed = function() return not vim.api.nvim_win_is_valid(win) end, close = function() end }
+        end })
         local cfg = require("emojis.config").get().picker
         cfg.engine = "fzf-lua"
         require("emojis").insert()
         cfg.engine = "select"
-        package.loaded["fzf-lua"] = nil
+        pick.unregister("foreign")
       end
       for lhs, open in pairs({
         ["<F2>"] = function() require("emojis").insert() end,
@@ -90,8 +94,9 @@ return function(H)
         ["<F4>"] = function() require("emojis").overlay("list") end,
         ["<F5>"] = function() _G.foreign("n") end,
         ["<F6>"] = function() _G.foreign("t") end,
+        ["<F7>"] = function() _G.foreign("t", true) end,
       }) do
-        vim.keymap.set({ "n", "i" }, lhs, open)
+        vim.keymap.set({ "n", "i", "x" }, lhs, open)
       end
     ]],
     {}
@@ -99,17 +104,20 @@ return function(H)
   local function mode()
     return rpc("nvim_get_mode").mode
   end
+  -- a lib.nvim without `pick.serves` cannot be asked for an engine: no foreign picker with it
+  local has_engines = type(require("lib.nvim.pick").serves) == "function"
   local menus = {
     ["<F2>"] = "picker",
     ["<F3>"] = "overlay grid",
     ["<F4>"] = "overlay list",
-    ["<F5>"] = "foreign picker",
-    ["<F6>"] = "terminal picker",
+    ["<F5>"] = has_engines and "foreign picker" or nil,
+    ["<F6>"] = has_engines and "terminal picker" or nil,
+    ["<F7>"] = has_engines and "patient terminal picker" or nil,
   }
   for key, what in pairs(menus) do
     ---@param before string  what stands before the cursor
     ---@param after string  and behind it
-    ---@param start "i"|"n"
+    ---@param start "i"|"n"|"v"  from visual mode a menu goes back to normal mode
     ---@param answer string  the key that ends the menu
     ---@return string typed  the line after `X`, the glyph as `@`
     local function run(before, after, start, answer)
@@ -122,9 +130,16 @@ return function(H)
         end)
       end
       rpc("nvim_win_set_cursor", 0, { 1, #before })
+      if start == "v" then
+        rpc("nvim_input", "v")
+        wait(function()
+          return mode() == "v"
+        end)
+        start = "n"
+      end
       rpc("nvim_input", key)
       wait(function()
-        return #rpc("nvim_list_wins") > 1 and mode() == (key == "<F6>" and "t" or "n")
+        return #rpc("nvim_list_wins") > 1 and mode() == ((key == "<F6>" or key == "<F7>") and "t" or "n")
       end)
       rpc("nvim_input", answer)
       wait(function()
@@ -152,7 +167,11 @@ return function(H)
       eq(run(before, after, "i", "<Esc>"), before .. "X" .. after, at .. ", after a cancel where it was")
     end
     eq(run("ab", "cd", "n", "<CR>"), "ab@cd", what .. ": from normal mode the emoji goes to the cursor")
+    eq(run("ä漢", "字ö", "n", "<CR>"), "ä漢@字ö", what .. ": ... also between characters of several bytes")
     eq(run("ab", "cd", "n", "<Esc>"), "abcd", what .. ": from normal mode a cancel changes nothing")
+    eq(run("ab", "cd", "v", "<CR>"), "ab@cd", what .. ": from visual mode the emoji goes to the cursor, nothing is replaced")
+    eq(run("ä漢", "字ö", "v", "<CR>"), "ä漢@字ö", what .. ": ... also between characters of several bytes")
+    eq(run("ab", "cd", "v", "<Esc>"), "abcd", what .. ": from visual mode a cancel changes nothing")
   end
 
   -- the indent of a line nothing was typed in yet is kept

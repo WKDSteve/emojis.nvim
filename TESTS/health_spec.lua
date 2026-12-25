@@ -101,6 +101,22 @@ return function(H)
       ok(said(rec, "ok", "fzf-lua found"), "check: fzf-lua is reported when telescope is absent")
     end)
 
+    -- an engine is asked for through lib.nvim.pick, which an older lib.nvim cannot
+    local pick = require("lib.nvim.pick")
+    local serves = pick.serves
+    with_module("fzf-lua", { _double = true }, function()
+      pick.serves = nil
+      ok(said(report(), "warn", "lib.nvim.pick.serves not found"), "check: a lib.nvim too old for the engines is reported")
+      config.setup({ picker = { engine = "select" } })
+      ok(not said(report(), "warn", "lib.nvim.pick.serves"), 'check: ... not with engine "select", which needs none')
+      config.setup({})
+      pick.serves = function() end
+      ok(not said(report(), "warn", "lib.nvim.pick.serves"), "check: ... nor with one that has it")
+    end)
+    pick.serves = nil
+    ok(not said(report(), "warn", "lib.nvim.pick.serves"), "check: ... nor without either engine")
+    pick.serves = serves
+
     local rec = report()
     ok(said(rec, "info", "neither telescope.nvim nor fzf-lua found"), "check: with neither, the fallback is noted")
   end

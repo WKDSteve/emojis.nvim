@@ -27,6 +27,10 @@ return {
       lua = [[dofile(vim.fn.getcwd() .. "/TESTS/sheets/_helpers.lua").add_deps("fzf-lua")]],
       reason = "fzf-lua is neither beside this repository nor in the lazy directory",
     },
+    {
+      lua = [[type(require("lib.nvim.pick").serves) == "function"]],
+      reason = "this lib.nvim has no lib.nvim.pick.serves, the engine cannot be asked for",
+    },
   },
   steps = {
     {
@@ -37,6 +41,7 @@ return {
         vim.g.fzf_lua_server = vim.fn.serverstart("/tmp/emojis-fzf-" .. vim.fn.getpid())
       end
       require("emojis").setup({ picker = { engine = "fzf-lua" } })
+      vim.keymap.set({ "n", "i", "x" }, "<F2>", function() require("emojis").insert() end)
       _G.set("abcd")
       vim.api.nvim_win_set_cursor(0, { 1, 1 })]],
       note = "engine fzf-lua; the cursor on the b of abcd",
@@ -64,5 +69,52 @@ return {
     { input = "<CR>" },
     { wait = FZF_BUF .. " == nil and " .. [[_G.text() ~= "abcd"]], timeout = 15000, note = "fzf closes, the glyph is in" },
     { expect = [[_G.text() == "a🐛bcd"]], note = "inserted exactly at the cursor" },
+
+    {
+      lua = [[vim.cmd("stopinsert") _G.set("ä漢") vim.api.nvim_win_set_cursor(0, { 1, 2 })]],
+      note = "Normal mode, the cursor on the 漢",
+    },
+    { input = "<F2>" },
+    { wait = FZF_TEXT .. [[:find("%d+/%d+") ~= nil]], timeout = 15000 },
+    { input = "käfer problem" },
+    { wait = FZF_TEXT .. [[:find("%f[%d]1/%d+") ~= nil]], timeout = 15000 },
+    { input = "<CR>" },
+    { wait = FZF_BUF .. " == nil and " .. [[_G.text() ~= "ä漢"]], timeout = 15000 },
+    { steady = 100 },
+    { expect = [[_G.text() == "ä🐛漢"]] },
+
+    {
+      lua = [[vim.cmd("stopinsert") _G.set("ä漢") vim.api.nvim_win_set_cursor(0, { 1, 2 })]],
+      note = "Visual mode: nothing is replaced",
+    },
+    { input = "v" },
+    { wait = [[vim.fn.mode() == "v"]] },
+    { input = "<F2>" },
+    { wait = FZF_TEXT .. [[:find("%d+/%d+") ~= nil]], timeout = 15000 },
+    { input = "käfer problem" },
+    { wait = FZF_TEXT .. [[:find("%f[%d]1/%d+") ~= nil]], timeout = 15000 },
+    { input = "<CR>" },
+    { wait = FZF_BUF .. " == nil and " .. [[_G.text() ~= "ä漢"]], timeout = 15000 },
+    { steady = 100 },
+    { expect = [[_G.text() == "ä🐛漢"]] },
+
+    {
+      lua = [[vim.cmd("stopinsert") _G.set("ä漢") vim.api.nvim_win_set_cursor(0, { 1, 2 })]],
+      note = "Insert mode goes on behind the glyph",
+    },
+    { input = "i" },
+    { wait = [[vim.fn.mode() == "i"]] },
+    { input = "<F2>" },
+    { wait = FZF_TEXT .. [[:find("%d+/%d+") ~= nil]], timeout = 15000 },
+    { input = "käfer problem" },
+    { wait = FZF_TEXT .. [[:find("%f[%d]1/%d+") ~= nil]], timeout = 15000 },
+    { input = "<CR>" },
+    { wait = FZF_BUF .. " == nil and " .. [[_G.text() ~= "ä漢"]], timeout = 15000 },
+    { wait = [[vim.fn.mode() == "i"]] },
+    { input = "X" },
+    { wait = [[_G.text():find("X", 1, true) ~= nil]] },
+    { steady = 100 },
+    { expect = [[_G.text() == "ä🐛X漢"]] },
+    { input = "<Esc>" },
   },
 }
