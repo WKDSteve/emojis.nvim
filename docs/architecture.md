@@ -9,9 +9,9 @@ lua/emojis/
     DEFAULTS.lua             Immutable default configuration
     init.lua                 Merge + access to the active config
   util/
-    hold.lua                 A place in a buffer, remembered while a menu is open
     notify.lua               Prefixed notify wrapper (via util/lib.lua)
     lib.lua                   Soft bridge to lib.nvim (notify/map), with fallback
+  catalog.lua                The glyph catalog behind picks and names
   core/
     patterns.lua              Pure UTF-8 emoji tokenizer (graphemes incl. VS16)
     ops.lua                    Pure clear/count/list/replace operations
@@ -28,7 +28,8 @@ lua/emojis/
     frecency.lua                Usage tracking (stdpath("data")/emojis.nvim/frecency.json)
   actions.lua                  Buffer-touching handlers (edit/list/count)
   nav.lua                      Cursor navigation (first/next)
-  picker.lua                   Insert picker (vim.ui.select)
+  picker.lua                   Insert picker (telescope/fzf-lua/select)
+  unicode/                     The Unicode toolkit (name/search/table/digraphs)
   search.lua                   Asynchronous cwd search (ripgrep)
   commands.lua                 :Emojis dispatch + tab completion
   health.lua                   :checkhealth emojis

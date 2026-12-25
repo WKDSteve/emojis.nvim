@@ -58,7 +58,7 @@ applies to are disjoint, so one bang carries both without ambiguity:
 Tab completion: first argument completes `clear count first insert list next
 overlay replace toggle unicode unreplace wrap` (alphabetical, one composer
 route per action), second argument completes `word line visual % cwd`
-(ignored for `insert`/`first`/`next`); for `overlay` it instead completes
+(ignored for `insert`/`first`; `next` takes a count); for `overlay` it instead completes
 `grid grid_keys list`, for `toggle` the configured `config.checkbox.sets`
 names, and for `unicode` it completes `name search table digraphs`.
 

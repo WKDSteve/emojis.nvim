@@ -39,6 +39,9 @@ via `lib.nvim.bindings.usercmd.composer`.
 
   - Neovim 0.11 or later
   - ripgrep (`rg`) — only for the `cwd` scope
+  - ui.nvim (WKDSteve/ui.nvim) — optional; draws the `:Emojis overlay`
+    float (no overlay without it)
+  - curl — only to download the Unicode name data once, see |emojis-unicode|
   - telescope.nvim or fzf-lua — optional; live-search picker for `:Emojis
     insert` (`picker.engine = "auto"`), falls back to `vim.ui.select`
   - lib.nvim (WKDSteve/lib.nvim) — required; the `:Emojis` command is
@@ -184,9 +187,9 @@ search.no_ignore ~
   gitignored files. Default: `false`.
 
 keymaps.preset ~
-  When `true`, binds the opt-in preset keymaps (`<C-e>`, `<leader>ec`,
-  `<leader>el`) and labels the `<leader>e` group in which-key if installed.
-  Default: `false`. See |emojis-bindings|.
+  When `true`, binds the opt-in preset keymaps (`<C-e>`, `<leader>ee`,
+  `<leader>et`, `<leader>ec`, `<leader>el`) and labels the `<leader>e` group
+  in which-key if installed. Default: `false`. See |emojis-bindings|.
 
 wrap.prefix, wrap.suffix ~
   Text inserted before/after each emoji by the `wrap` action. Default:
@@ -194,8 +197,9 @@ wrap.prefix, wrap.suffix ~
 
 preview.enable ~
   When `true`, briefly highlights the emojis about to be mutated before
-  `clear`/`replace` runs (extmarks, `preview.hl_group`), blocking for
-  `preview.duration_ms`. Default: `false`.
+  `clear`/`replace` runs (extmarks, `preview.hl_group`). The editor is not
+  blocked; the write follows after `preview.duration_ms` and is skipped when
+  the text changed meanwhile. Default: `false`.
 
 preview.duration_ms ~
   How long the highlight is shown before the buffer is mutated. Default:
@@ -256,7 +260,7 @@ checkbox.order ~
 5. THE :Emojis COMMAND                                              *:Emojis*
 
 >
-  :Emojis [action] [scope]
+  :Emojis[!] [action] [scope]
   :[range]Emojis [action]
 <
 
@@ -264,6 +268,10 @@ With no arguments, `:Emojis` is equivalent to `:Emojis clear %`.
 
 An explicit Vim range (`:'<,'>Emojis`, `:10,20Emojis`) always overrides the
 `scope` keyword.
+
+`!` is the alternate form of an action: `:Emojis! toggle` cycles backward,
+`:Emojis! <action> cwd` also searches gitignored files (`--no-ignore`, for
+this call only) and `:Emojis! unicode search <query>` inserts the pick.
 
 Built via `lib.nvim.bindings.usercmd.composer`: one route per action, forwarding to
 the same dispatch function as before (unchanged). An unrecognized action now
@@ -304,8 +312,9 @@ first ~
 
 next ~
   Move the cursor to the next emoji after the cursor, wrapping to the top of
-  the buffer if none is found below. The `scope` argument is ignored; the
-  buffer is not modified.
+  the buffer if none is found below. It takes a count instead of a scope:
+  `:Emojis next 3` jumps three forward (a positive integer, capped at 1000).
+  The buffer is not modified.
 
 wrap ~
   Surround each emoji with `config.wrap.prefix`/`config.wrap.suffix` (default
@@ -334,13 +343,15 @@ unicode ~
 line    The current cursor line.
 word    The whitespace-delimited run of text containing the cursor byte
         column — not the whole line. Errors if the cursor sits on
-        whitespace. Only actions operating on a single line
-        (clear/replace/list/count) narrow to this sub-range.
+        whitespace. clear/replace/unreplace/wrap/list/count narrow to this
+        sub-range.
 visual  The lines of the last / current visual selection.
 cwd     All files under the working directory, searched asynchronously with
-        ripgrep. `list`/`count` report results directly; `clear`/`replace`
-        first show the same matches, then ask for confirmation (default:
-        cancel) before mutating every matched file. Run `:Emojis list cwd`
+        ripgrep, for `list`, `count`, `clear` and `replace`. `list` puts the
+        matching lines into the quickfix list and `count` reports the number
+        of matching lines (not of emojis); `clear`/`replace` collect the same
+        matches, then ask for confirmation (default: cancel) before mutating
+        every matched file. Run `:Emojis list cwd`
         first as a dry-run preview. Buffers with unsaved changes are skipped
         rather than clobbered. Arguments after `cwd` are passed to ripgrep as
         extra `--glob` filters, e.g. `:Emojis count cwd *.md`.
@@ -400,8 +411,9 @@ overlay({mode})                                            *emojis.overlay()*
 
 toggle({set}, {dir})                                        *emojis.toggle()*
   Cycle the checkbox glyph on the cursor line, or every line in the current
-  visual range. `set` is optional (defaults to `config.checkbox.default_set`;
-  an explicit empty string does not override a non-empty default_set).
+  visual range; in normal mode a count takes that many lines. `set` is
+  optional (defaults to `config.checkbox.default_set`; an explicit empty
+  string does not override a non-empty default_set).
 
 checkbox_add({set})                                    *emojis.checkbox_add()*
   Add a checkbox glyph to the cursor line / visual range if it lacks one.
@@ -436,7 +448,12 @@ Checks:
   - Neovim >= 0.11
   - `lib.nvim.bindings.usercmd.composer` available (required for the `:Emojis`
     command layer, no fallback)
-  - `vim.ui.select` available (insert picker)
+  - `lib.nvim.buffer.hold` available (an older lib.nvim cannot insert)
+  - `ui.kit` available (overlay)
+  - `vim.ui.select` available, telescope.nvim / fzf-lua found (insert picker)
+  - usage recording left on by one of the two `frecency` switches
+  - Unicode name data cached, or `curl` available to fetch it
+  - cascade.nvim found (optional)
   - ripgrep on PATH (cwd scope)
   - `vim.system` available (async search)
   - plugin loaded (guard flag set)
@@ -472,6 +489,7 @@ and are labelled under the `<leader>e` group in which-key if it is installed
     util/
       notify.lua             Prefixed notify wrapper (via util/lib.lua)
       lib.lua                Soft bridge to lib.nvim (notify/map), with fallback
+    catalog.lua              The glyph catalog behind picks and names
     core/
       patterns.lua           Pure UTF-8 emoji tokenizer (graphemes incl. VS16)
       ops.lua                Pure clear/count/list/replace operations
@@ -488,7 +506,8 @@ and are labelled under the `<leader>e` group in which-key if it is installed
       frecency.lua           Usage tracking (stdpath("data")/emojis.nvim/frecency.json)
     actions.lua              Buffer-facing handlers (edit/list/count)
     nav.lua                  Cursor navigation (first/next)
-    picker.lua               Insert picker (vim.ui.select)
+    picker.lua               Insert picker (telescope/fzf-lua/select)
+    unicode/                 The Unicode toolkit (|emojis-unicode|)
     search.lua               Async cwd search (ripgrep)
     commands.lua             :Emojis dispatch + tab completion
     health.lua               checkhealth provider
@@ -512,14 +531,17 @@ The second argument is an interaction mode, not a scope. Omit it to use
   grid_keys     Same grid, plus a direct hotkey per cell (one keypress inserts)
   list          One glyph per row with its shortcode, via lib.nvim's kit chooser
 
-`<Esc>` or `q` closes without inserting.
+In the two grid modes `/` prompts for a filter (shortcode, or a pasted
+glyph); an empty query shows the full set again. `<Esc>` or `q` closes
+without inserting.
 
 Every insertion — from the overlay and the `insert` picker — is recorded
 to `stdpath("data")/emojis.nvim/frecency.json` and reorders
 `config.overlay.picks` (most-used-first, 30-day recency half-life). Sorting
 only ever reorders the configured set; it never adds or removes entries.
-`overlay.frecency = false` disables both the reordering and the file write;
-clear the history at any time with `require("emojis.overlay.frecency").reset()`.
+`overlay.frecency = false` disables the reordering; the file write stops only
+when `picker.frecency` is `false` as well. Clear the history at any time with
+`require("emojis.overlay.frecency").reset()`.
 
 ==============================================================================
 13. EMOJI CHECKBOXES                                       *emojis-checkboxes*
@@ -560,7 +582,7 @@ unit-testable on plain string arrays (see `TESTS/`).
 A `chrisbra/unicode.vim` replacement, for any Unicode character.
 
 name ~
-  Report the character under the cursor: codepoint (hex/dec), glyph, name,
+  Report the character under the cursor: codepoint (hex), glyph, name,
   and any digraph that produces it. With `reg`, also save one
   representation into that register; `type` picks which — `value`|`hex`|
   `name`|`html`|`digraph`|`regex` (default `name`). `reg = "="` is refused:
@@ -582,8 +604,8 @@ digraphs ~
   Open a scratch buffer listing every digraph Neovim itself knows
   (|digraph_getlist()|) — needs no download.
 
-The name lookup has two tiers. A glyph already in `config.picks`/
-`config.names` resolves instantly, no network involved. Anything else is
+The name lookup has two tiers. A glyph already in `config.names` resolves
+instantly, no network involved. Anything else is
 looked up in the Unicode Character Database's own `UnicodeData.txt`,
 downloaded once per machine via `curl` into
 `stdpath("cache")/emojis/UnicodeData.txt` and cached there. Without `curl`

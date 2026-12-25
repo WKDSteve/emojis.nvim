@@ -38,8 +38,8 @@ Built via `lib.nvim.bindings.usercmd.composer`: one route per action, forwarding
 the same dispatch function as before this migration (`emojis.commands`'
 `execute()`, unchanged). An unknown action now reports composer's own
 "unknown subcommand" usage block instead of the plain `unknown action %q`
-error string; `insert`/`first`/`next` still silently ignore a garbage
-second argument, same as before.
+error string; `insert`/`first` ignore a second argument, `next` takes a
+count there and rejects anything that is not an integer.
 
 ## Quick-insert overlay
 
@@ -60,6 +60,7 @@ The second argument is an interaction **mode**, not a scope. Omit it to use
 | `grid_keys` | Same grid, plus a direct hotkey per cell — one keypress inserts |
 | `list` | One glyph per row with its shortcode, via the `lib.nvim` kit chooser |
 
+In the two grid modes `/` prompts for a filter (shortcode, or a pasted glyph).
 `<Esc>` or `q` closes without inserting.
 
 ```
@@ -134,9 +135,8 @@ not a scope.
 | `table` | Opens a scratch buffer listing the whole loaded name table, one line per character. |
 | `digraphs` | Opens a scratch buffer listing every digraph Neovim itself knows (`vim.fn.digraph_getlist`) — needs no download. |
 
-The name lookup has two tiers. Any glyph in your own `config.picks`/`names`
-catalog (see [`docs/configuration.md`](configuration.md#glyphs--names))
-resolves instantly, no network involved. Anything else is looked up in the
+The name lookup has two tiers. Any glyph in the `config.names` map (see
+[`docs/configuration.md`](configuration.md)) resolves instantly, no network involved. Anything else is looked up in the
 Unicode Character Database's own `UnicodeData.txt`, downloaded once per
 machine via `curl` into `stdpath("cache")/emojis/UnicodeData.txt` and cached
 there — `search`/`table` need this the first time they run; `name` only
@@ -203,6 +203,9 @@ Buffers that are already open with unsaved changes are skipped (not
 overwritten) and counted as "skipped" in the summary. A file that fails
 mid-batch (removed, made read-only, ... after the scan) is reported on its
 own, counted as "failed", and does not stop the rest of the batch.
+
+`list cwd` puts the matching lines into the quickfix list; `count cwd` reports
+the number of matching lines, not of emojis.
 
 Additional arguments after the `cwd` keyword are passed through to ripgrep
 as extra `--glob` filters (e.g. `*.md` for Markdown files only).

@@ -1,6 +1,17 @@
 -- TESTS/ops_spec.lua — clear/count/list/replace on string arrays.
 
 return function(H)
+  -- apply: the catalog's VS16 form stays a name when the user replaces `picks`
+  do
+    local ops_m = require("emojis.core.ops")
+    local cfg = { picks = { { "🚀", "rocket" } }, names = { [0x26A0] = ":warning:" } }
+    local line = "a ⚠️ b"
+    local out = ops_m.apply("replace", { line }, cfg)
+    H.eq(out[1], "a :warning: b", "apply replace: catalog form with custom picks")
+    local back = ops_m.apply("unreplace", out, cfg)
+    H.eq(back[1], line, "apply unreplace: brings the selector back")
+  end
+
   local eq = H.eq
   local ops = require("emojis.core.ops")
 

@@ -303,10 +303,14 @@ end
 function M.apply(action, lines, cfg)
   if action == "clear" then
     return M.clear(lines)
-  elseif action == "replace" then
-    return M.replace(lines, cfg.names, M.vs16_codepoints(cfg.picks))
-  elseif action == "unreplace" then
-    return M.unreplace(lines, cfg.names, M.vs16_codepoints(cfg.picks))
+  elseif action == "replace" or action == "unreplace" then
+    -- The catalog's forms count even when the user's `picks` replaced the list:
+    -- `names` still comes from the catalog then.
+    local vs16 = M.vs16_codepoints(require("emojis.catalog").entries())
+    for cp in pairs(M.vs16_codepoints(cfg.picks)) do
+      vs16[cp] = true
+    end
+    return M[action](lines, cfg.names, vs16)
   elseif action == "wrap" then
     return M.wrap(lines, cfg.wrap.prefix, cfg.wrap.suffix)
   end
