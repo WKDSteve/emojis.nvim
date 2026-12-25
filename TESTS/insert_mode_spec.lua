@@ -106,6 +106,9 @@ return function(H)
   end
   -- a lib.nvim without `pick.serves` cannot be asked for an engine: no foreign picker with it
   local has_engines = type(require("lib.nvim.pick").serves) == "function"
+  if not has_engines then
+    print("n/a  a picker of another plugin, in a window and in a terminal: this lib.nvim has no pick.serves")
+  end
   local menus = {
     ["<F2>"] = "picker",
     ["<F3>"] = "overlay grid",

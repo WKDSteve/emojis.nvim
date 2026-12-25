@@ -71,6 +71,8 @@ return function(H)
     end
     eq(ordinals[2], "green_circle grün gruen ampel", "telescope: the ordinal is label + search terms")
     eq(ordinals[3], "rocket", "telescope: a pick without terms sorts by its label")
+  else
+    print("n/a  what an engine matches a row against: this lib.nvim has no pick.serves")
   end
 
   -- The default catalog finds German words through the same ordinal.

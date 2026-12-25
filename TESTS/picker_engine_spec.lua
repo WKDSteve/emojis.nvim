@@ -105,6 +105,7 @@ return function(H)
 
   -- an engine cannot be asked for with an older lib.nvim: the rest needs it
   if type(pick.serves) ~= "function" then
+    print("n/a  the engines of the picker: this lib.nvim has no pick.serves")
     config.setup({})
     return
   end
