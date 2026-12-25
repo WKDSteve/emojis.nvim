@@ -130,6 +130,11 @@ history at any time with:
 require("emojis.overlay.frecency").reset()
 ```
 
+A usage file that is broken (edited by hand, cut off) is copied to
+`frecency.json.corrupt` (then `.corrupt.2`, `.corrupt.3`, ...) before a new one
+replaces it. If it cannot be read or copied, it is left as it is: usage counts
+for the session only, and a warning says so once.
+
 ### Insert picker: search terms and usage
 
 `:Emojis insert` matches what you type against a pick's label **and** its
