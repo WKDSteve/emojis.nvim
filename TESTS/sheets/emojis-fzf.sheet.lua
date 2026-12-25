@@ -36,7 +36,7 @@ return {
     {
       lua = [[dofile(vim.fn.getcwd() .. "/TESTS/sheets/_helpers.lua").add_deps("fzf-lua")
       -- fzf-lua starts an RPC server when it loads; below the nested temp dirs of a suite run the socket path under
-      -- XDG_RUNTIME_DIR is too long for a Unix socket, so it gets a short one first (Neovim removes it on exit).
+      -- XDG_RUNTIME_DIR is too long for a Unix socket, so it gets a short one first; the last step removes it.
       if vim.fn.has("win32") == 0 then
         vim.g.fzf_lua_server = vim.fn.serverstart("/tmp/emojis-fzf-" .. vim.fn.getpid())
       end
@@ -116,5 +116,9 @@ return {
     { steady = 100 },
     { expect = [[_G.text() == "ä🐛X漢"]] },
     { input = "<Esc>" },
+    {
+      lua = [[if vim.g.fzf_lua_server then vim.fn.serverstop(vim.g.fzf_lua_server) end]],
+      note = "the socket goes: the child editor is ended from outside and would leave it",
+    },
   },
 }

@@ -23,7 +23,8 @@ return {
     {
       lua = [[dofile(vim.fn.getcwd() .. "/TESTS/sheets/_helpers.lua")
       -- fzf-lua hands the editor's server to fzf's helper; on POSIX a pty child may only have one by a relative name
-      -- (testing.nvim docs/SHEETS.md, Pty sheets), so fzf-lua gets a short one of its own, as in emojis-fzf.sheet.lua
+      -- (testing.nvim docs/SHEETS.md, Pty sheets), so fzf-lua gets a short one of its own, as in emojis-fzf.sheet.lua;
+      -- the last step removes it
       if vim.fn.has("win32") == 0 then
         vim.g.fzf_lua_server = vim.fn.serverstart("/tmp/emojis-pty-fzf-" .. vim.fn.getpid())
       end
@@ -47,5 +48,9 @@ return {
     },
     { cell = "a\240\159\152\128bcd", row = 1, col = 1 },
     { cell = "bcd", row = 1, col = 4, note = "the glyph takes cells 2 and 3" },
+    {
+      lua = [[if vim.g.fzf_lua_server then vim.fn.serverstop(vim.g.fzf_lua_server) end]],
+      note = "the socket goes: the child editor is ended from outside and would leave it",
+    },
   },
 }
