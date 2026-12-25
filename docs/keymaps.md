@@ -19,7 +19,7 @@ Alternatively, set your own keymaps on `:Emojis`:
 ```lua
 vim.keymap.set({ "n", "i" }, "<C-e>", "<cmd>Emojis insert<cr>", { desc = "Emoji: Picker" })
 vim.keymap.set("n", "<leader>ee", "<cmd>Emojis overlay<cr>",    { desc = "Emoji: Overlay" })
-vim.keymap.set({ "n", "x" }, "<leader>et", "<cmd>Emojis toggle<cr>", { desc = "Emoji: Toggle checkbox" })
+vim.keymap.set({ "n", "x" }, "<leader>et", function() require("emojis").toggle() end, { desc = "Emoji: Toggle checkbox" })
 vim.keymap.set("n", "<leader>ec", "<cmd>Emojis count %<cr>",    { desc = "Emoji: Count" })
 vim.keymap.set("n", "<leader>el", "<cmd>Emojis list %<cr>",     { desc = "Emoji: List" })
 ```

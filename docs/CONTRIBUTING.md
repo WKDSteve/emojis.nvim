@@ -40,7 +40,8 @@ require("emojis").setup({})
 | --- | --- |
 | `lua/emojis/core/` | The UTF-8 tokenizer and the pure operations (clear, count, list, replace, wrap) |
 | `lua/emojis/overlay/` | The quick-insert overlay and its grid/list renderings |
-| `lua/emojis/bindings/` | The `:Emojis` route tree, scopes, and the opt-in keymap preset |
+| `lua/emojis/commands.lua` | The `:Emojis` route tree and dispatch |
+| `lua/emojis/bindings/` | Command registration and the opt-in keymap preset |
 | `lua/emojis/config/` | Defaults, checkbox sets, markers, `setup()` validation |
 | `lua/emojis/util/` | Shared helpers |
 | `lua/emojis/health.lua` | `:checkhealth emojis` |
@@ -51,7 +52,7 @@ require("emojis").setup({})
 
 1. Implement it in `lua/emojis/core/` as a pure function over lines. It must not
    know what a buffer is.
-2. Route it in `lua/emojis/bindings/` for every scope that makes sense, including
+2. Route it in `lua/emojis/commands.lua` for every scope that makes sense, including
    `cwd` — and if it is destructive there, wire the confirmation.
 3. Add a spec under `TESTS/`. Include at least one multi-codepoint emoji: a
    skin-tone modifier, a ZWJ sequence and a flag are the three cases that break

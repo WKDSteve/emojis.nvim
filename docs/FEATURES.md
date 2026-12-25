@@ -38,7 +38,7 @@ one glyph into two `replace` placeholders.
 ## Clear / replace / unreplace / wrap / list / count
 
 `clear` removes emojis in scope, collapsing the surrounding double space
-(`SPACE EMOJI SPACE` → `SPACE SPACE`, not two spaces) down to one on both
+(`SPACE EMOJI SPACE` → one space, not two) on both
 sides of a removed emoji or emoji run — a fixed bug relative to the old
 behavior. `replace` swaps emojis for `:name:` placeholders; `unreplace`
 reverses it. `wrap` surrounds emojis with a configurable marker without
@@ -64,7 +64,7 @@ typing, an LSP formatter, another autocmd) makes the write skip itself and
 report "buffer changed since the scan, skipped" instead of silently
 overwriting it.
 
-- **Module:** `lua/emojis/core/ops.lua`
+- **Module:** `lua/emojis/actions.lua`
 - **Config:** `opts.preview.enable` (default `false`),
   `opts.preview.duration_ms` (default `150`), `opts.preview.hl_group`
   (default `"IncSearch"`)
@@ -241,8 +241,8 @@ produces it), optionally saving one representation into a register.
 inserts its glyph instead of just reporting it. `table` and `digraphs` open
 a scratch buffer listing the full name table / every digraph Neovim knows.
 
-The name lookup has two tiers: a glyph in the plugin's own `opts.picks`/
-`opts.names` catalog resolves instantly (no network), reusing the same
+The name lookup has two tiers: a glyph in the plugin's own `opts.names`
+catalog resolves instantly (no network), reusing the same
 `emojis.util.lib.utf8_decode`/`emojis.core.patterns.encode` UTF-8 machinery
 the emoji tokenizer already had — the "hard half" of `:UnicodeName` this
 feature reused rather than rebuilt. Anything else is looked up in the

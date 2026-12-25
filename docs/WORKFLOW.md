@@ -10,7 +10,7 @@ Two different pickers exist for a reason, and reaching for the wrong one
 under time pressure costs a few seconds each time it happens:
 
 - **`:Emojis insert`** (`<C-e>`) fuzzy-searches the **full** catalog
-  (60+ entries). Use it when you know roughly what you want but not which
+  (450+ entries). Use it when you know roughly what you want but not which
   key opens it fastest — "warning", "bug", whatever the name is.
 - **`:Emojis overlay`** (`<leader>ee`) opens a small float with ~20
   curated glyphs, meant to be opened and dismissed in a second or two.

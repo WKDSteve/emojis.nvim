@@ -15,7 +15,8 @@ require("emojis").setup({
     { "✅", "white_check_mark" }, { "❌", "x" }, { "⚠️", "warning" }, --[[ … ]]
   },
 
-  -- Codepoint -> :name: for replace/unreplace (derived from `picks`)
+  -- Codepoint -> :name: for replace/unreplace (from the same catalog; setting
+  -- `picks` does not change it)
   names = {
     [0x2705] = ":white_check_mark:",
     [0x26A0] = ":warning:",
@@ -86,7 +87,8 @@ mean" hint when a known key is close enough — it never silently sits next to
 the real option it was meant to override. A recognised key with an
 invalid-typed or out-of-range value (`default_scope`, `overlay.mode`,
 `overlay.columns`, `overlay.limit`, `preview.duration_ms`, `preview.hl_group`,
-`wrap.prefix`/`suffix`, `search.extra_args`) degrades to its default the same
+`wrap.prefix`/`suffix`, `search.cmd`, `search.extra_args`, `command`,
+`checkbox.default_set`) degrades to its default the same
 way, also reported.
 
 ## Overlay
