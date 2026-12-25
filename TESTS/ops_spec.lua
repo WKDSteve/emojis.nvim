@@ -10,6 +10,25 @@ return function(H)
     H.eq(out[1], "a :warning: b", "apply replace: catalog form with custom picks")
     local back = ops_m.apply("unreplace", out, cfg)
     H.eq(back[1], line, "apply unreplace: brings the selector back")
+
+    -- a pick for the same codepoint decides its form, a sequence that only starts with it does not
+    local bare, vs16 = "\u{26A0}", "\u{26A0}\u{FE0F}"
+    for _, c in ipairs({
+      { { bare }, bare, vs16, ":U+26A0+FE0F:", "a bare pick" },
+      { { vs16 }, vs16, bare, ":U+26A0:", "a pick with the selector" },
+      { { bare, vs16 }, vs16, bare, ":U+26A0:", "both forms picked" },
+      { { bare .. "\u{200D}\u{1F525}" }, vs16, bare, ":U+26A0:", "a ZWJ sequence picked" },
+      { { bare .. "\u{1F3FD}" }, vs16, bare, ":U+26A0:", "a skin tone picked" },
+    }) do
+      cfg.picks = {}
+      for i, glyph in ipairs(c[1]) do
+        cfg.picks[i] = { glyph, "warn" .. i }
+      end
+      local text = c[2] .. " " .. c[3]
+      local named = ops_m.apply("replace", { text }, cfg)
+      H.eq(named[1], ":warning: " .. c[4], "apply replace: " .. c[5])
+      H.eq(ops_m.apply("unreplace", named, cfg)[1], text, "apply round trip: " .. c[5])
+    end
   end
 
   local eq = H.eq
