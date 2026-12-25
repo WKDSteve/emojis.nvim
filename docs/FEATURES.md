@@ -120,7 +120,13 @@ window shows another buffer or another window is current.
 
 A menu opened from insert mode goes back to it: behind the glyph after a pick,
 at the same place in the text after a cancel. When the line is gone or you are
-somewhere else by then, a cancel leaves you in normal mode.
+somewhere else by then, a cancel leaves you in normal mode, also when you come
+back later.
+
+Known: on a line that holds nothing but its automatic indent, Neovim takes the
+indent away when the menu opens, and the place with it. Only the line number is
+left then. With a line added above meanwhile the glyph is refused, and with that
+very line deleted and an empty one in its stead it goes there.
 
 In a buffer that is not modifiable no menu opens, and a message says why.
 
