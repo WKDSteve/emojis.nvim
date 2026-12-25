@@ -272,17 +272,7 @@ local function action_route(action)
       optional = true,
       desc = "Checkbox set to cycle (default: checkbox.default_set)",
     }
-  elseif NO_SCOPE[action] then
-    -- `insert` and `first` (the others of NO_SCOPE took the branches above) ignore the second token
-    -- altogether; the scopes stay offered as before, but the float says they do nothing.
-    arg = {
-      name = "scope",
-      type = "STRING",
-      values = SCOPES,
-      optional = true,
-      desc = ("Ignored: %s takes no scope"):format(action),
-    }
-  else
+  elseif not NO_SCOPE[action] then
     arg = {
       name = "scope",
       type = "STRING",
@@ -295,6 +285,8 @@ local function action_route(action)
 
   return {
     path = { action },
+    -- `insert` and `first` (NO_SCOPE without a branch above) declare no argument: a second token is
+    -- still accepted and ignored, but nothing is completed for it.
     args = { arg },
     -- `!` is "the alternate form of this action". The two it applies to are
     -- disjoint, so one bang carries both without ambiguity: on `toggle` it
