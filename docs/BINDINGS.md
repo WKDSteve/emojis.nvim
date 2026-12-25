@@ -64,6 +64,14 @@ names, and for `unicode` it completes `name search table digraphs`.
 
 ## Autocommands
 
-None. emojis.nvim is deliberately free of autocmd-driven behaviour (e.g. no
-auto-clear on save). `lua/emojis/bindings/autocmds.lua` exists only for
-structural symmetry with usrcmds/keymaps.
+`setup()` registers none: emojis.nvim is deliberately free of autocmd-driven
+behaviour (e.g. no auto-clear on save), and `lua/emojis/bindings/autocmds.lua`
+exists only for structural symmetry with usrcmds/keymaps.
+
+A picker opened from insert mode needs a temporary one to get back there
+(`lua/emojis/core/insert.lua`):
+
+| Event | Group | Purpose |
+|---|---|---|
+| `ModeChanged` `t:*` (once) | `emojis_insert_mode` | Go back to insert mode after a terminal picker |
+| `WinEnter` | `emojis_insert_return` | Go back to insert mode once the window is entered again, for a menu that does not report a cancel |
