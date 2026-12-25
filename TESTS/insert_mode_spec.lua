@@ -257,5 +257,106 @@ return function(H)
     end
   end
 
+  -- the menu ends while another window is current: coming back later does not start insert mode. A menu that answers
+  -- before it closes its own window is not another window.
+  rpc(
+    "nvim_exec_lua",
+    [[
+      -- `finish(answer, first)`: the menu closes its window and answers, or answers `first`
+      local function menu(answers)
+        local win = vim.api.nvim_open_win(vim.api.nvim_create_buf(false, true), true,
+          { relative = "editor", row = 1, col = 1, width = 9, height = 3 })
+        vim.cmd("stopinsert")
+        _G.finish = function(answer, first)
+          if first then answers[answer]() end
+          vim.api.nvim_win_close(win, true)
+          if not first then answers[answer]() end
+        end
+        return win
+      end
+      vim.keymap.set("i", "<F8>", function()
+        local kit = require("ui.kit")
+        local select = kit.select
+        kit.select = function(o)
+          menu({ pick = function() o.on_select(o.items[1], 1) end, cancel = o.on_cancel })
+        end
+        require("emojis").insert()
+        kit.select = select
+      end)
+      vim.keymap.set("i", "<F9>", function()
+        local pick = require("lib.nvim.pick")
+        pick.register("foreign", { serves = function() return true end, list = function(o)
+          local win = menu({ pick = function() o.on_select(o.items[1]) end, cancel = function() o.on_cancel() end })
+          return { is_closed = function() return not vim.api.nvim_win_is_valid(win) end, close = function() end }
+        end })
+        local cfg = require("emojis.config").get().picker
+        cfg.engine = "fzf-lua"
+        require("emojis").insert()
+        cfg.engine = "select"
+        pick.unregister("foreign")
+      end)
+    ]],
+    {}
+  )
+  for key, what in pairs({ ["<F8>"] = "a menu", ["<F9>"] = has_engines and "an engine" or nil }) do
+    for _, case in ipairs({
+      -- answer, before its window closes, the user is elsewhere, the line, typed as X
+      { "cancel", false, true, "ab" },
+      -- a list of an engine is closed when it answers: the glyph is refused elsewhere
+      { "pick", false, true, key == "<F9>" and "ab" or "a@b" },
+      { "cancel", true, false, "aXb" },
+      { "cancel", false, false, "aXb" },
+      { "pick", true, false, "a@Xb", key == "<F9>" },
+      { "pick", false, false, "a@Xb" },
+    }) do
+      local answer, first, elsewhere, want, skip = unpack(case)
+      if not skip then
+        local at = ("%s, %s%s%s"):format(
+          what,
+          answer,
+          first and ", told before its window closes" or "",
+          elsewhere and ", in another window" or ""
+        )
+        rpc("nvim_command", "silent! only! | enew! | split | enew!")
+        local home, buf = rpc("nvim_get_current_win"), rpc("nvim_get_current_buf")
+        local other = rpc("nvim_eval", "win_getid(winnr('j'))")
+        rpc("nvim_buf_set_lines", buf, 0, -1, false, { "ab" })
+        rpc("nvim_input", "i")
+        wait(function()
+          return mode() == "i"
+        end)
+        rpc("nvim_win_set_cursor", 0, { 1, 1 })
+        rpc("nvim_input", key)
+        wait(function()
+          return #rpc("nvim_list_wins") == 3 and mode() == "n"
+        end)
+        if elsewhere then
+          rpc("nvim_set_current_win", other)
+        end
+        rpc("nvim_exec_lua", "_G.finish(...)", { answer, first })
+        vim.wait(50)
+        if elsewhere then
+          eq(rpc("nvim_get_current_win"), other, at .. ": the focus stays")
+          eq(mode(), "n", at .. ": in normal mode")
+          rpc("nvim_set_current_win", home)
+          vim.wait(50)
+          eq(mode(), "n", at .. ": back later, still in normal mode")
+        else
+          eq(rpc("nvim_get_current_win"), home, at .. ": back in the window")
+          eq(mode(), "i", at .. ": insert mode goes on")
+          rpc("nvim_input", "X")
+          wait(function()
+            return rpc("nvim_buf_get_lines", buf, 0, 1, false)[1]:find("X", 1, true) ~= nil
+          end)
+        end
+        eq((rpc("nvim_buf_get_lines", buf, 0, 1, false)[1]:gsub("✅", "@")), want, at)
+        rpc("nvim_input", "<Esc>")
+        wait(function()
+          return mode() == "n"
+        end)
+      end
+    end
+  end
+
   vim.fn.jobstop(child)
 end

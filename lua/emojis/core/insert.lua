@@ -23,6 +23,7 @@ local M = {}
 ---@field row integer  1-based; with a place brought up to date by `is_back`
 ---@field col integer  0-based byte column; likewise
 ---@field line string  the line as it stood
+---@field wins table<integer, true>|nil  the windows there were: none of them is the menu's
 ---@field done boolean|nil  insert mode goes on already, there is nothing left to resume
 ---@field waits_for integer|nil  the column to go on at once terminal mode is over
 
@@ -35,7 +36,12 @@ function M.origin()
     return nil
   end
   local pos = api.nvim_win_get_cursor(0)
+  local wins = {}
+  for _, win in ipairs(api.nvim_list_wins()) do
+    wins[win] = true
+  end
   return {
+    wins = wins,
     win = api.nvim_get_current_win(),
     buf = api.nvim_get_current_buf(),
     row = pos[1],
@@ -49,7 +55,7 @@ end
 ---@field buf integer
 ---@field where fun(): integer[]|nil  Where it is now, after `release` where it was then; nil when it is gone.
 ---@field release fun(): integer[]|nil  Where it is now; also ends the watch over it.
----@field hold fun(at: integer[])  Watch over `at` from now on, no-op after `release`.
+---@field hold fun(at: integer[])  It is at `at` now: watch over that, or after `release` only remember it.
 
 ---The place a glyph picked later goes to: at the cursor, or with `after` behind
 ---the character under it. For a menu that stays open while another window is
@@ -67,6 +73,7 @@ function M.place(after)
   local release = hold(buf, { pos[1] - 1, col }) ---@type (fun(): integer[]|nil)|nil
   local place = { win = win, buf = buf }
   function place.hold(at)
+    last = at
     if release then
       release()
       release = hold(buf, at)
@@ -215,6 +222,19 @@ local function type_at(origin, col)
   pcall(api.nvim_win_set_cursor, origin.win, { origin.row, col })
 end
 
+---The menu opened from `origin` has ended. When the user is in another window by
+---then, coming back later does not start insert mode. A window that came after
+---the menu was opened may be the menu's own, which some close only after they
+---have answered: `resume_on_return` waits for that.
+---@param origin Emojis.InsertOrigin|nil
+---@return nil
+function M.ended(origin)
+  local win = api.nvim_get_current_win()
+  if origin and origin.wins and origin.wins[win] and win ~= origin.win then
+    origin.done = true
+  end
+end
+
 ---The menu opened from `origin` was cancelled: insert mode goes on where it was.
 ---No-op without an origin, or when the user is somewhere else by now or the line
 ---is gone.
@@ -222,6 +242,7 @@ end
 ---@param place Emojis.Place|nil  where the text goes on when it has changed meanwhile
 ---@return nil
 function M.resume(origin, place)
+  M.ended(origin)
   if not origin or origin.done or not is_back(origin, place) then
     return
   end
@@ -272,6 +293,7 @@ function M.at_cursor(glyph, origin, place)
     return false
   end
   local at = place and place.release()
+  M.ended(origin)
   if origin and not is_back(origin, place) then
     origin = nil
   end
@@ -279,6 +301,8 @@ function M.at_cursor(glyph, origin, place)
     if not put(glyph, place, at) then
       return false
     end
+    -- the menu may close its window only now: typing goes on behind the glyph
+    place.hold({ at[1], at[2] + #glyph })
     require("emojis.overlay.frecency").record(glyph)
     return true
   end

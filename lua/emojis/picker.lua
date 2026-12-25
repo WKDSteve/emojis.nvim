@@ -22,6 +22,7 @@ local M = {}
 local function insert_where_asked(icon, origin, place)
   if vim.api.nvim_get_current_win() ~= place.win or vim.api.nvim_get_current_buf() ~= place.buf then
     place.release()
+    insert.ended(origin)
     notify.warn(("the place the glyph was picked for is gone, nothing inserted: %s"):format(icon))
     return
   end
@@ -244,6 +245,7 @@ local function try_engines(picks, engines, origin)
     end,
     on_cancel = function()
       place.release()
+      insert.ended(origin)
     end,
   })
   if handle then
