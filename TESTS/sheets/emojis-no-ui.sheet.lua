@@ -8,7 +8,7 @@ return {
   steps = {
     {
       lua = [[dofile(vim.fn.getcwd() .. "/TESTS/sheets/_helpers.lua")
-      _G.without("ui.nvim", "ui")
+      _G.without("lua/ui", "ui")
       _G.stub_select()
       require("emojis").setup({ picker = { engine = "select" } })
       _G.set("x")]],
