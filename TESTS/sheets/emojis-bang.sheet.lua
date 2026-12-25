@@ -23,12 +23,12 @@ return {
     { keys = ":Emojis! toggle<CR>", note = "backward: the set of two wraps" },
     { expect = [[_G.text() == "✅ a 🚀"]], note = "the bang stepped the checkbox" },
     { keys = ":Emojis count cwd<CR>", note = "after a bang on toggle" },
-    { wait = [[_G.done("Found 1 match")]], note = "a plain cwd search does not reach the ignored file" },
+    { wait = [[_G.done("Found 1 emoji")]], note = "a plain cwd search does not reach the ignored file" },
 
     { keys = ":Emojis! count cwd<CR>" },
-    { wait = [[_G.done("Found 2 matches")]], note = "the bang on the search does" },
+    { wait = [[_G.done("Found 2 emojis")]], note = "the bang on the search does" },
     { keys = ":Emojis count cwd<CR>" },
-    { wait = [[_G.done("Found 1 match")]], note = "for that one call" },
+    { wait = [[_G.done("Found 1 emoji")]], note = "for that one call" },
     { keys = ":Emojis toggle<CR>", note = "after a bang on a search" },
     { expect = [[_G.text() == "🔲 a 🚀"]], note = "toggle goes its own way: forward" },
 
