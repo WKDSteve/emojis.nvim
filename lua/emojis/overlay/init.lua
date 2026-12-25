@@ -28,29 +28,25 @@ local frecency = require("emojis.overlay.frecency")
 
 local M = {}
 
----@type Emojis.InsertOrigin|nil  Where the overlay that is open was called from.
-local origin = nil
+---One opened overlay: each has its own, a second one may open while a list still waits.
+---@class Emojis.Overlay.Call
+---@field origin Emojis.InsertOrigin|nil  Where it was called from.
+---@field place Emojis.Place  Where the glyph goes: the overlay stays open while another window is entered.
 
----@type Emojis.Place|nil  Where the glyph goes: the overlay stays open while another window is entered.
-local place = nil
-
----What to do once the overlay is closed: insert `glyph`, or without one go back
----to what the user was doing. Asked before the close, which is over a tick later:
----by then the overlay may have been opened again from elsewhere.
+---What to do once the overlay of `call` is closed: insert `glyph`, or without one
+---go back to what the user was doing.
+---@param call Emojis.Overlay.Call
 ---@param glyph? string
 ---@return fun()
 ---@internal
-local function finish(glyph)
-  local from, at = origin, place
+local function finish(call, glyph)
   return function()
     if glyph then
-      insert.at_cursor(glyph, from, at)
+      insert.at_cursor(glyph, call.origin, call.place)
       return
     end
-    if at then
-      at.release()
-    end
-    insert.resume(from)
+    call.place.release()
+    insert.resume(call.origin)
   end
 end
 
@@ -101,7 +97,7 @@ local ns = api.nvim_create_namespace("emojis_overlay")
 -- means it references `open_grid` several hundred lines before the definition
 -- below. Without this the name resolved to a (nil) global at call time and the
 -- filter blew up instead of re-rendering.
----@type fun(kit: table, cfg: table, items: table[], show_keys: boolean, all: table[]|nil)
+---@type fun(kit: table, cfg: table, items: table[], show_keys: boolean, call: Emojis.Overlay.Call, all: table[]|nil)
 local open_grid
 
 ---Load `ui.kit`, or nil when ui.nvim is not installed.
@@ -226,7 +222,9 @@ end
 ---@return nil
 ---@internal
 local function cancel()
-  close_then(finish())
+  if state then
+    close_then(finish(state.call))
+  end
 end
 
 ---Move the grid cursor by (drow, dcol), clamped to the populated cells.
@@ -278,7 +276,7 @@ local function submit()
   if not entry then
     return
   end
-  close_then(finish(entry[1]))
+  close_then(finish(state.call, entry[1]))
 end
 
 ---Bind the grid's keys on the overlay buffer.
@@ -360,9 +358,10 @@ local function bind(show_keys)
         -- Re-open rather than patch the buffer in place: the cell spans and
         -- the per-cell hotkeys are both derived from the item list, so
         -- rebuilding is the only way to keep all three in step.
+        local call = state and state.call
         close_then(function()
           local cfg_now = config.get()
-          open_grid(kit_mod, cfg_now, kept, show_keys_now, base)
+          open_grid(kit_mod, cfg_now, kept, show_keys_now, call, base)
         end)
       end,
     })
@@ -373,7 +372,9 @@ local function bind(show_keys)
       local key, entry = HOTKEYS[i], state.items[i]
       if key then
         nmap(key, function()
-          close_then(finish(entry[1]))
+          if state then
+            close_then(finish(state.call, entry[1]))
+          end
         end)
       end
     end
@@ -385,11 +386,12 @@ end
 ---@param cfg Emojis.Config
 ---@param items Emojis.Config.PickEntry[]
 ---@param show_keys boolean
+---@param call Emojis.Overlay.Call
 ---@param all Emojis.Config.PickEntry[]|nil  # the unfiltered set, so `/` can
 ---       widen again from the original list rather than from what is on screen
 ---@return nil
 ---@internal
-function open_grid(kit, cfg, items, show_keys, all)
+function open_grid(kit, cfg, items, show_keys, call, all)
   local cols = math.max(1, math.min(cfg.overlay.columns, #items))
   local lines, spans = render(items, cols, show_keys)
 
@@ -405,6 +407,7 @@ function open_grid(kit, cfg, items, show_keys, all)
   })
 
   if not surf then
+    call.place.release()
     notify.error("could not open the overlay window")
     return
   end
@@ -414,6 +417,7 @@ function open_grid(kit, cfg, items, show_keys, all)
   -- compounding onto the first.
   state = {
     surf = surf,
+    call = call,
     items = items,
     all = all or items,
     show_keys = show_keys,
@@ -426,7 +430,7 @@ function open_grid(kit, cfg, items, show_keys, all)
     -- `close_then` has cleared the state before; else the window was closed some other way
     if state and state.surf == surf then
       state = nil
-      vim.schedule(finish())
+      vim.schedule(finish(call))
     end
   end)
 
@@ -438,9 +442,10 @@ end
 ---@param kit table
 ---@param cfg Emojis.Config
 ---@param items Emojis.Config.PickEntry[]
+---@param call Emojis.Overlay.Call
 ---@return nil
 ---@internal
-local function open_list(kit, cfg, items)
+local function open_list(kit, cfg, items, call)
   local labels = {}
   for i = 1, #items do
     labels[i] = items[i][1] .. "  :" .. items[i][2] .. ":"
@@ -453,10 +458,10 @@ local function open_list(kit, cfg, items)
     on_select = function(_, idx)
       local entry = items[idx]
       if entry then
-        vim.schedule(finish(entry[1]))
+        vim.schedule(finish(call, entry[1]))
       end
     end,
-    on_cancel = finish(),
+    on_cancel = finish(call),
   })
 end
 
@@ -478,9 +483,17 @@ function M.open(mode)
 
   -- Re-opening while already open would strand the old float (its buffer-local
   -- maps are the only way to close it).
+  -- Opened again over itself, it still was called from where it was called from.
+  local before = state and state.call
   local inside = state ~= nil and api.nvim_get_current_win() == state.surf.winid
+  if not inside and not insert.can_insert() then
+    return
+  end
   if state then
     close_then()
+  end
+  if before and not inside then
+    before.place.release()
   end
 
   local kit = load_kit()
@@ -495,18 +508,11 @@ function M.open(mode)
     return
   end
 
-  -- opened again over itself, it still was called from where it was called from
-  origin = insert.origin() or (inside and origin or nil)
-  if not (inside and place) then
-    if place then
-      place.release()
-    end
-    place = insert.place()
-  end
+  local call = inside and before or { origin = insert.origin(), place = insert.place() }
   if mode == "list" then
-    open_list(kit, cfg, items)
+    open_list(kit, cfg, items, call)
   else
-    open_grid(kit, cfg, items, mode == "grid_keys")
+    open_grid(kit, cfg, items, mode == "grid_keys", call)
   end
 end
 

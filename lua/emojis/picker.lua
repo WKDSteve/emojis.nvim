@@ -11,24 +11,21 @@ local insert = require("emojis.core.insert")
 
 local M = {}
 
----@type Emojis.InsertOrigin|nil  Where the picker that is open was called from.
-local origin = nil
-
----Insert `icon` at the cursor of the window and buffer the picker was opened
----from. When another one is current by now, nothing is inserted and a message
----names the glyph. The shared helper also records the use for the overlay's
----frecency ordering.
+---Insert `icon` where the picker was opened. When another window or buffer is
+---current by now, nothing is inserted and a message names the glyph. The shared
+---helper also records the use for the overlay's frecency ordering.
 ---@param icon string
----@param win integer
----@param buf integer
+---@param origin Emojis.InsertOrigin|nil
+---@param place Emojis.Place
 ---@return nil
 ---@internal
-local function insert_where_asked(icon, win, buf)
-  if vim.api.nvim_get_current_win() ~= win or vim.api.nvim_get_current_buf() ~= buf then
+local function insert_where_asked(icon, origin, place)
+  if vim.api.nvim_get_current_win() ~= place.win or vim.api.nvim_get_current_buf() ~= place.buf then
+    place.release()
     notify.warn(("the place the glyph was picked for is gone, nothing inserted: %s"):format(icon))
     return
   end
-  insert.at_cursor(icon, origin)
+  insert.at_cursor(icon, origin, place)
 end
 
 ---@type string  Search terms shown for a glyph that only usage put in the list.
@@ -216,9 +213,10 @@ local told = false
 ---is there, or when lib.nvim is too old to ask for one.
 ---@param picks Emojis.Config.PickEntry[]
 ---@param engines Lib.Pick.Engine[]
+---@param origin Emojis.InsertOrigin|nil  Where it was called from: of this list, another one may open meanwhile.
 ---@return boolean
 ---@internal
-local function try_engines(picks, engines)
+local function try_engines(picks, engines, origin)
   local has_pick, pick = pcall(require, "lib.nvim.pick")
   if not (has_pick and type(pick.serves) == "function") then
     if not told and (pcall(require, "telescope.pickers") or pcall(require, "fzf-lua")) then
@@ -231,7 +229,7 @@ local function try_engines(picks, engines)
     return false
   end
 
-  local win, buf = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf()
+  local place = insert.place()
   local handle, reason = pick.list({
     engine = engines,
     title = "Insert emoji",
@@ -242,12 +240,16 @@ local function try_engines(picks, engines)
     text = ordinal_of,
     marks = false,
     on_select = function(entry)
-      insert_where_asked(entry[1], win, buf)
+      insert_where_asked(entry[1], origin, place)
+    end,
+    on_cancel = function()
+      place.release()
     end,
   })
   if handle then
     insert.resume_on_return(origin)
   else
+    place.release()
     notify.error("the picker did not open: " .. tostring(reason))
     insert.resume(origin)
   end
@@ -257,9 +259,10 @@ end
 ---Fallback: `ui.kit.select` when installed, else the always-available
 ---`vim.ui.select`.
 ---@param picks Emojis.Config.PickEntry[]
+---@param origin Emojis.InsertOrigin|nil  Where it was called from: of this menu, another one may open meanwhile.
 ---@return nil
 ---@internal
-local function select_fallback(picks)
+local function select_fallback(picks, origin)
   local items = {}
   for i = 1, #picks do
     items[i] = display_of(picks[i])
@@ -306,18 +309,22 @@ end
 ---`config.picker.engine`, else vim.ui.select).
 ---@return nil
 function M.insert()
-  origin = insert.origin()
+  local origin = insert.origin()
   local picks = config.get().picks
   if type(picks) ~= "table" or #picks == 0 then
     notify.warn("no emojis configured for the picker")
     return
   end
 
+  if not insert.can_insert() then
+    return
+  end
+
   picks = M.entries(picks, vim.api.nvim_get_current_buf())
   local engine = config.get().picker.engine
 
-  if not (ENGINES[engine] and try_engines(picks, ENGINES[engine])) then
-    select_fallback(picks)
+  if not (ENGINES[engine] and try_engines(picks, ENGINES[engine], origin)) then
+    select_fallback(picks, origin)
   end
 end
 

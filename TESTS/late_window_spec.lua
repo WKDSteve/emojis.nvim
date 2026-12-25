@@ -182,6 +182,59 @@ return function(H)
     eq(text(a), "a1|a2|a3", what .. ": and inserts nothing")
   end
 
+  -- two menus at once: each answer goes where its own menu was opened, and to the insert mode it came from
+  local insert = require("emojis.core.insert")
+  local origin_of, at_cursor, came_from = insert.origin, insert.at_cursor, {}
+  insert.origin = function()
+    return { win = api.nvim_get_current_win() }
+  end
+  insert.at_cursor = function(glyph, origin, place)
+    came_from[#came_from + 1] = origin.win
+    return at_cursor(glyph, nil, place)
+  end
+  for what, ask in pairs({
+    picker = require("emojis").insert,
+    ["overlay list"] = function()
+      require("emojis").overlay("list")
+    end,
+  }) do
+    for _, first in ipairs({ true, false }) do
+      local where = ("%s twice, the %s answered first"):format(what, first and "first" or "second")
+      fresh()
+      api.nvim_win_set_cursor(b.win, { 3, 0 })
+      ask()
+      local pick_a = pick
+      api.nvim_set_current_win(b.win)
+      ask()
+      local pick_b = pick
+      for _, answer in ipairs(first and { pick_a, pick_b } or { pick_b, pick_a }) do
+        answer()
+        vim.wait(30)
+      end
+      eq(came_from[1], first and a.win or b.win, where .. ": where it was called from")
+      eq(came_from[2], first and b.win or a.win, where .. ": where the other one was called from")
+      came_from = {}
+      eq(text(a), "a1|a✅2|a3", where .. ": the first one's place")
+      eq(text(b), "b1|b2|✅b3", where .. ": the second one's place")
+    end
+  end
+
+  insert.origin, insert.at_cursor = origin_of, at_cursor
+
+  -- the overlay asks before it opens, too
+  for _, mode in ipairs({ "list", "grid" }) do
+    fresh()
+    vim.bo[a.buf].modifiable = false
+    pick = nil
+    local wins = #api.nvim_list_wins()
+    local said = H.notices(function()
+      require("emojis").overlay(mode)
+    end)
+    eq(pick, nil, mode .. ", not modifiable: no menu")
+    eq(#api.nvim_list_wins(), wins, mode .. ", not modifiable: no window")
+    eq(#said.warn, 1, mode .. ", not modifiable: said")
+  end
+
   kit.select, vim.ui.select = select, ui_select
   api.nvim_set_current_win(home)
   vim.cmd("silent! only!")

@@ -200,5 +200,36 @@ return function(H)
     end)
   end
 
+  -- the line grows while the menu is open: the glyph goes to its place, typing goes on behind it
+  local float_keys = { ["<F2>"] = "picker", ["<F3>"] = "overlay grid" }
+  for key, what in pairs(float_keys) do
+    rpc("nvim_command", "enew!")
+    rpc("nvim_buf_set_lines", 0, 0, -1, false, { "ab" })
+    local buf = rpc("nvim_get_current_buf")
+    rpc("nvim_input", "i")
+    wait(function()
+      return mode() == "i"
+    end)
+    rpc("nvim_win_set_cursor", 0, { 1, 1 })
+    rpc("nvim_input", key)
+    wait(function()
+      return #rpc("nvim_list_wins") > 1 and mode() == "n"
+    end)
+    rpc("nvim_buf_set_text", buf, 0, 0, 0, 0, { "__" })
+    rpc("nvim_input", "<CR>")
+    wait(function()
+      return #rpc("nvim_list_wins") == 1 and mode() == "i"
+    end)
+    rpc("nvim_input", "X")
+    wait(function()
+      return line():find("X", 1, true) ~= nil
+    end)
+    eq(line(), "__a✅Xb", what .. ": the line changed meanwhile")
+    rpc("nvim_input", "<Esc>")
+    wait(function()
+      return mode() == "n"
+    end)
+  end
+
   vim.fn.jobstop(child)
 end

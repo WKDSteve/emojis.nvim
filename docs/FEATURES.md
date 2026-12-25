@@ -112,7 +112,8 @@ leave fzf). Every insertion — from here and from the
 overlay — is recorded for frecency-based overlay reordering.
 
 The glyph goes where the menu was opened, also when another window was entered
-before the pick. When that line is gone by then, nothing is inserted and a
+before the pick, the line was changed, or a second menu was opened meanwhile. In
+a buffer that is not modifiable no menu opens, a message says why. When that line is gone by then, nothing is inserted and a
 message names the glyph. A list of telescope or fzf-lua closes before the
 glyph is inserted: when the window or its buffer is another one by then, the
 same message comes and nothing is inserted.
