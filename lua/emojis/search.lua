@@ -242,11 +242,12 @@ local function finish(action, lines, cwd)
     -- rg reports matching lines; count the emojis in the text of each, not in the `file:line:` prefix
     local texts = {}
     for i = 1, #lines do
-      texts[i] = lines[i]:match("^.-:%d+:(.*)$") or lines[i]
+      -- a line without that prefix is no match (context, rg's note on a binary file), but it may name the path
+      texts[#texts + 1] = lines[i]:match("^.-:%d+:(.*)$")
     end
     local n = ops.count(texts)
     if n == 0 then
-      notify.info("no emojis found under cwd")
+      notify.warn("search output could not be parsed")
       return
     end
     notify.info(("Found %d emoji%s under %s"):format(n, n == 1 and "" or "s", fn.fnamemodify(cwd, ":~")))
@@ -329,6 +330,11 @@ function M.run(action, extra_globs, no_ignore)
   if fn.executable(cfg.cmd) ~= 1 then
     notify.error(("'%s' not found on PATH; cwd scope needs ripgrep"):format(cfg.cmd))
     return
+  end
+
+  if action == "count" then
+    -- a `--max-columns` of the user's ripgrep config replaces the text of a long line, and its emojis with it
+    cfg = vim.tbl_extend("force", {}, cfg, { extra_args = vim.list_extend(vim.deepcopy(cfg.extra_args), { "--max-columns=0" }) })
   end
 
   local cwd = fn.getcwd()
