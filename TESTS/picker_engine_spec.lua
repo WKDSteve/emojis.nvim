@@ -15,6 +15,13 @@ return function(H)
 
   local PICKS = { { "🚀", "rocket" }, { "🔥", "fire" } }
 
+  --- The picks in their own order: ranked by use, two glyphs inserted equally often swap places as soon as the second
+  --- of the clock changes between them.
+  ---@param engine string
+  local function use_engine(engine)
+    config.setup({ picks = PICKS, picker = { engine = engine, frecency = false } })
+  end
+
   --- A scratch buffer with the cursor between "a" and "b", so an insertion is
   --- visible as an exact resulting line.
   local function target()
@@ -136,7 +143,7 @@ return function(H)
 
   -- ------------------------------------------------------------- telescope
   do
-    config.setup({ picks = PICKS, picker = { engine = "telescope" } })
+    use_engine("telescope")
     local buf = target()
     local seen = fake_telescope(1)
     seen.early = true
@@ -148,7 +155,7 @@ return function(H)
   end
 
   do
-    config.setup({ picks = PICKS, picker = { engine = "telescope" } })
+    use_engine("telescope")
     local buf = target()
     local seen = fake_telescope(1)
     picker.insert()
@@ -170,7 +177,7 @@ return function(H)
 
   -- ---------------------------------------------------------------- fzf-lua
   do
-    config.setup({ picks = PICKS, picker = { engine = "fzf-lua" } })
+    use_engine("fzf-lua")
     local buf = target()
     local seen = fake_fzf(2)
     picker.insert()
@@ -185,7 +192,7 @@ return function(H)
   -- An unknown display (a backend handing back something that was never
   -- offered) inserts nothing rather than guessing.
   do
-    config.setup({ picks = PICKS, picker = { engine = "fzf-lua" } })
+    use_engine("fzf-lua")
     local buf = target()
     package.loaded["fzf-lua"] = {
       fzf_exec = function(_, opts)
@@ -201,7 +208,7 @@ return function(H)
   -- ------------------------------------------------------------------ auto
   -- "auto" tries telescope first, then fzf-lua.
   do
-    config.setup({ picks = PICKS, picker = { engine = "auto" } })
+    use_engine("auto")
     local buf = target()
     local tele = fake_telescope(1)
     local fzf = fake_fzf(1)
@@ -218,7 +225,7 @@ return function(H)
   end
 
   do
-    config.setup({ picks = PICKS, picker = { engine = "auto" } })
+    use_engine("auto")
     local buf = target()
     local fzf = fake_fzf(2)
     picker.insert()
@@ -231,7 +238,7 @@ return function(H)
   -- -------------------------------------------------- explicit engine misses
   -- `engine = "select"` must not reach an installed backend ...
   do
-    config.setup({ picks = PICKS, picker = { engine = "select" } })
+    use_engine("select")
     local buf = target()
     local tele = fake_telescope(1)
     local real_select = vim.ui.select
@@ -250,7 +257,7 @@ return function(H)
   -- ... and an engine that is named but not installed degrades to the
   -- fallback rather than doing nothing.
   do
-    config.setup({ picks = PICKS, picker = { engine = "telescope" } })
+    use_engine("telescope")
     local buf = target()
     local real_select = vim.ui.select
     vim.ui.select = function(items, _, on_choice)
