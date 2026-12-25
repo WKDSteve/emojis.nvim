@@ -155,4 +155,31 @@ return function(H)
     config.setup({})
     frecency.reset()
   end
+
+  -- A picker in a terminal: the way back to insert mode waits for the end of terminal mode, and the glyph is told at
+  -- the same moment. The one that comes last must not put the cursor back in front of the glyph.
+  do
+    local buf = H.scratch()
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "ä漢 b" })
+    vim.api.nvim_win_set_cursor(0, { 1, 5 })
+    local origin = {
+      win = vim.api.nvim_get_current_win(),
+      buf = buf,
+      row = 1,
+      col = 5,
+      line = "ä漢 b",
+    }
+    local real_mode = vim.api.nvim_get_mode
+    vim.api.nvim_get_mode = function()
+      return { mode = "t", blocking = false }
+    end
+    insert.resume(origin)
+    vim.api.nvim_get_mode = real_mode
+    vim.api.nvim_exec_autocmds("ModeChanged", { pattern = "t:n" })
+    insert.at_cursor("🚀", origin)
+    vim.wait(20)
+    vim.cmd("stopinsert")
+    eq(vim.api.nvim_get_current_line(), "ä漢🚀 b", "at_cursor: a glyph told while insert mode is on its way back")
+    eq(vim.api.nvim_win_get_cursor(0)[2], 5 + #"🚀", "at_cursor: ... and typing goes on behind it")
+  end
 end
