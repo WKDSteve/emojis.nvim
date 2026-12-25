@@ -385,6 +385,7 @@ second: >
   :Emojis toggle <Tab>   <configured config.checkbox.sets names>
   :Emojis unicode <Tab>  name  search  table  digraphs
 <
+`insert` and `first` take no scope, so nothing is completed after them.
 
 ==============================================================================
 8. LUA API                                                        *emojis-api*

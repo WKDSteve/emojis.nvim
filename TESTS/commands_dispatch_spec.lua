@@ -185,6 +185,8 @@ return function(H)
     ok(actions:find("clear", 1, true) ~= nil, "completion: actions at position 1")
     ok(actions:find("unreplace", 1, true) ~= nil, "completion: every action is offered")
     eq(completes("Emojis clear "), "word,line,visual,%,cwd", "completion: scopes after a scoped action")
+    eq(completes("Emojis insert "), "", "completion: insert takes no scope, none is offered")
+    eq(completes("Emojis first "), "", "completion: first takes no scope, none is offered")
     eq(completes("Emojis overlay "), "grid,grid_keys,list", "completion: overlay modes instead of scopes")
     ok(completes("Emojis toggle "):find("checkbox", 1, true) ~= nil, "completion: configured checkbox sets")
   end
