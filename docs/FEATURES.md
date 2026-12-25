@@ -111,12 +111,18 @@ cheatsheet, which takes one row of the list on fzf-lua, and `<Esc>` twice to
 leave fzf). Every insertion — from here and from the
 overlay — is recorded for frecency-based overlay reordering.
 
-The glyph goes where the menu was opened, also when another window was entered
-before the pick, the line was changed, or a second menu was opened meanwhile. In
-a buffer that is not modifiable no menu opens, a message says why. When that line is gone by then, nothing is inserted and a
-message names the glyph. A list of telescope or fzf-lua closes before the
-glyph is inserted: when the window or its buffer is another one by then, the
-same message comes and nothing is inserted.
+The glyph goes to the place in the text where the menu was opened. That holds
+when the text around it changes, another window is entered or a second menu is
+opened before the pick. When the line is deleted or replaced by then, nothing is
+inserted and a message names the glyph. A list of telescope or fzf-lua closes
+before the glyph is inserted, so there the same message also comes when its
+window shows another buffer or another window is current.
+
+A menu opened from insert mode goes back to it: behind the glyph after a pick,
+at the same place in the text after a cancel. When the line is gone or you are
+somewhere else by then, a cancel leaves you in normal mode.
+
+In a buffer that is not modifiable no menu opens, and a message says why.
 
 ### Bigger catalog, German search, usage order (2026-11-18)
 
