@@ -14,6 +14,10 @@ return {
       lua = [[dofile(vim.fn.getcwd() .. "/TESTS/sheets/_helpers.lua").add_deps("fzf-lua")]],
       reason = "fzf-lua is not beside this repository",
     },
+    {
+      lua = [[type(require("lib.nvim.pick").serves) == "function"]],
+      reason = "this lib.nvim has no lib.nvim.pick.serves, the engine cannot be asked for",
+    },
   },
   steps = {
     {

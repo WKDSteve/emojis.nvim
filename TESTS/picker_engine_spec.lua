@@ -1,19 +1,19 @@
 -- TESTS/picker_engine_spec.lua — insert picker: engine selection.
 --
--- picker_spec.lua covers the two `vim.ui.select` fallbacks, which is what this
--- harness reaches on its own: neither telescope.nvim nor fzf-lua is on the
--- runtimepath. Here both are stood up as doubles in `package.loaded` -- the
--- seam `pcall(require, ...)` looks at -- so the engine matrix, the entry shape
--- each backend is handed, and the selection callback that inserts the glyph
--- are all exercised without a real picker.
+-- picker_spec.lua covers the two `vim.ui.select` fallbacks. Here
+-- `lib.nvim.pick` answers through its own stand-in, which is told what engines
+-- are there: which one is asked for, what it is handed, and what happens with
+-- the pick. The engines themselves are in the sheets emojis.telescope and
+-- emojis.fzf.
 ---@diagnostic disable: duplicate-set-field
 
 return function(H)
   local eq, ok = H.eq, H.ok
+  local pick = require("lib.nvim.pick")
   local picker = require("emojis.picker")
   local config = require("emojis.config")
 
-  local PICKS = { { "🚀", "rocket" }, { "🔥", "fire" } }
+  local PICKS = { { "🚀", "rocket" }, { "🔥", "fire", "feuer brand" } }
 
   --- The picks in their own order: ranked by use, two glyphs inserted equally often swap places as soon as the second
   --- of the clock changes between them.
@@ -35,99 +35,20 @@ return function(H)
     return vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1]
   end
 
-  -- --------------------------------------------------------- telescope double
-  --- Install a fake telescope that immediately "selects" pick number `idx`.
+  --- `picker.insert()` with a `vim.ui.select` that answers with item `idx`.
   ---@param idx integer
-  ---@return table seen  what the picker handed the backend
-  local function fake_telescope(idx)
-    local seen = {}
-    local selected
-
-    local select_default = {
-      replace = function(_, fn)
-        seen.on_select = fn
-      end,
-    }
-
-    package.loaded["telescope.finders"] = {
-      new_table = function(opts)
-        seen.results = opts.results
-        seen.entry = opts.entry_maker(opts.results[idx])
-        selected = seen.entry
-        return { _finder = true }
-      end,
-    }
-    package.loaded["telescope.config"] = {
-      values = {
-        generic_sorter = function()
-          return { _sorter = true }
-        end,
-      },
-    }
-    package.loaded["telescope.actions"] = {
-      select_default = select_default,
-      close = function(bufnr)
-        seen.closed = bufnr
-      end,
-    }
-    package.loaded["telescope.actions.state"] = {
-      get_current_picker = function()
-        return {
-          get_selection = function()
-            return selected
-          end,
-        }
-      end,
-      -- one global for all pickers: the entry of the last one, still there before this list is
-      get_selected_entry = function()
-        return { value = { "LAST" } }
-      end,
-    }
-    package.loaded["telescope.pickers"] = {
-      new = function(_, opts)
-        seen.opts = opts
-        opts.finder = opts.finder
-        return {
-          find = function()
-            seen.found = true
-            opts.attach_mappings(4242, nil)
-            if seen.early then
-              selected = nil
-            end
-            seen.on_select()
-          end,
-        }
-      end,
-    }
-    return seen
-  end
-
-  local function drop_telescope()
-    for _, name in ipairs({
-      "telescope.pickers",
-      "telescope.finders",
-      "telescope.config",
-      "telescope.actions",
-      "telescope.actions.state",
-    }) do
-      package.loaded[name] = nil
+  ---@param insert? fun()
+  ---@return integer|nil offered  how many items it was shown, nil when it was not asked
+  local function insert_with_select(idx, insert)
+    local real, offered = vim.ui.select, nil
+    vim.ui.select = function(items, _, on_choice)
+      offered = #items
+      on_choice(items[idx], idx)
     end
-  end
-
-  --- Install a fake fzf-lua that immediately runs its default action on item
-  --- number `idx`.
-  ---@param idx integer
-  ---@return table seen
-  local function fake_fzf(idx)
-    local seen = {}
-    package.loaded["fzf-lua"] = {
-      fzf_exec = function(items, opts)
-        seen.items = items
-        seen.prompt = opts.prompt
-        opts.actions["default"]({ items[idx] })
-      end,
-    }
-    return seen
+    local fine, err = pcall(insert or picker.insert)
+    vim.ui.select = real
+    assert(fine, err)
+    return offered
   end
 
   -- ------------------------------------------------------------- no picks
@@ -141,131 +62,199 @@ return function(H)
     config.setup({})
   end
 
-  -- ------------------------------------------------------------- telescope
+  -- --------------------------------------------- a lib.nvim without pick.serves
+  -- It would hand the engine's name on without knowing it.
   do
-    use_engine("telescope")
-    local buf = target()
-    local seen = fake_telescope(1)
-    seen.early = true
-    picker.insert()
-    drop_telescope()
-    vim.wait(50)
-    eq(seen.closed, 4242, "telescope: <CR> before the list is there closes the prompt")
-    eq(line_of(buf), "ab", "telescope: and does not insert the entry of the last picker")
-  end
+    local serves = pick.serves
+    pick.serves = nil
+    package.loaded["emojis.picker"] = nil
+    local fresh = require("emojis.picker")
+    use_engine("auto")
 
-  do
-    use_engine("telescope")
     local buf = target()
-    local seen = fake_telescope(1)
-    picker.insert()
-    drop_telescope()
-
-    ok(seen.found, "telescope: the picker was opened")
-    eq(#seen.results, 2, "telescope: the finder gets the configured picks")
-    eq(seen.entry.display, "🚀  rocket", "telescope: the entry display is glyph + label")
-    eq(seen.entry.ordinal, "rocket", "telescope: sorting is by label, so typing the name finds it")
-    eq(seen.entry.value[1], "🚀", "telescope: the entry keeps the pick itself as its value")
-    eq(seen.closed, 4242, "telescope: the prompt is closed before inserting")
-    eq(line_of(buf), "ab", "telescope: not inserted before the prompt's insert mode has ended (the sheet emojis.telescope)")
-    vim.wait(1000, function()
-      return line_of(buf) ~= "ab"
+    local offered
+    local said = H.notices(function()
+      offered = insert_with_select(2, fresh.insert)
     end)
-    eq(line_of(buf), "a🚀b", "telescope: the selected glyph lands at the cursor")
-    eq(seen.opts.prompt_title, "Insert emoji", "telescope: titled")
+    eq(offered, 2, "old lib.nvim: vim.ui.select gets the picks")
+    eq(line_of(buf), "a🔥b", "old lib.nvim: and its choice is inserted")
+    eq(#said.warn, 0, "old lib.nvim: not a word when neither telescope nor fzf-lua is there")
+
+    package.loaded["fzf-lua"] = {}
+    said = H.notices(function()
+      insert_with_select(1, fresh.insert)
+      insert_with_select(1, fresh.insert)
+    end)
+    package.loaded["fzf-lua"] = nil
+    eq(#said.warn, 1, "old lib.nvim: one message, however often the picker opens")
+    ok(said.warn[1]:find("lib.nvim.pick.serves, update lib.nvim", 1, true), "old lib.nvim: it says what is missing")
+
+    use_engine("select")
+    package.loaded["emojis.picker"] = nil
+    fresh = require("emojis.picker")
+    package.loaded["fzf-lua"] = {}
+    said = H.notices(function()
+      insert_with_select(1, fresh.insert)
+    end)
+    package.loaded["fzf-lua"] = nil
+    eq(#said.warn, 0, 'old lib.nvim: engine "select" needs nothing of it')
+
+    pick.serves = serves
+    package.loaded["emojis.picker"] = picker
   end
+
+  -- an engine cannot be asked for with an older lib.nvim: the rest needs it
+  if type(pick.serves) ~= "function" then
+    config.setup({})
+    return
+  end
+
+  --- Run `fn` with the stand-in, which has the engines of `state` (lib.nvim's names).
+  ---@param state table<string, boolean|string>
+  ---@param fn fun(fake: Lib.Pick.Fake)
+  local function with_engines(state, fn)
+    local fake = pick.testing.fake()
+    fake:engines(state)
+    local fine, err = pcall(fn, fake)
+    fake:restore()
+    assert(fine, err)
+  end
+  local BOTH = { telescope = true, ["fzf-lua"] = true }
+  local NONE = { telescope = "not installed", ["fzf-lua"] = "not installed" }
+
+  -- ------------------------------------------------------------- telescope
+  with_engines(BOTH, function(fake)
+    use_engine("telescope")
+    local buf = target()
+    picker.insert()
+    eq(#fake.calls, 1, "telescope: one list")
+    local opts = fake.calls[1].opts
+    eq(fake.calls[1].op, "list", "telescope: ... of lib.nvim.pick")
+    eq(opts.engine, "telescope", "telescope: on this engine")
+    eq(#opts.items, 2, "telescope: gets the configured picks")
+    eq(opts.title, "Insert emoji", "telescope: titled")
+    eq(opts.marks, false, "telescope: one glyph, no marks")
+    eq(opts.format(PICKS[1])[1][1], "🚀  rocket", "telescope: a row shows glyph + label")
+    eq(opts.text(PICKS[1]), "rocket", "telescope: matched by label, so typing the name finds it")
+    eq(opts.text(PICKS[2]), "fire feuer brand", "telescope: ... and by the search terms")
+    eq(line_of(buf), "ab", "telescope: nothing is inserted by opening it")
+    fake:pick(opts.items[1])
+    eq(line_of(buf), "a🚀b", "telescope: the selected glyph lands at the cursor")
+  end)
+
+  with_engines(BOTH, function(fake)
+    use_engine("telescope")
+    local buf = target()
+    picker.insert()
+    fake:cancel()
+    eq(line_of(buf), "ab", "telescope: a dismissed list inserts nothing")
+  end)
 
   -- ---------------------------------------------------------------- fzf-lua
-  do
+  with_engines(BOTH, function(fake)
     use_engine("fzf-lua")
     local buf = target()
-    local seen = fake_fzf(2)
     picker.insert()
-    package.loaded["fzf-lua"] = nil
-
-    eq(#seen.items, 2, "fzf-lua: gets one display line per pick")
-    eq(seen.items[2], "🔥  fire", "fzf-lua: display is glyph + label")
-    eq(seen.prompt, "Insert emoji> ", "fzf-lua: prompted")
-    eq(line_of(buf), "a🔥b", "fzf-lua: selection is mapped back by display, not by parsing")
-  end
-
-  -- An unknown display (a backend handing back something that was never
-  -- offered) inserts nothing rather than guessing.
-  do
-    use_engine("fzf-lua")
-    local buf = target()
-    package.loaded["fzf-lua"] = {
-      fzf_exec = function(_, opts)
-        opts.actions["default"]({ "something else entirely" })
-        opts.actions["default"](nil)
-      end,
-    }
-    picker.insert()
-    package.loaded["fzf-lua"] = nil
-    eq(line_of(buf), "ab", "fzf-lua: an unknown selection inserts nothing")
-  end
+    eq(fake.calls[1].opts.engine, "fzf-lua", "fzf-lua: on this engine, telescope or not")
+    eq(fake.calls[1].opts.format(PICKS[2])[1][1], "🔥  fire  · feuer brand", "fzf-lua: shows glyph, label and terms")
+    fake:pick(PICKS[2])
+    eq(line_of(buf), "a🔥b", "fzf-lua: the glyph is inserted")
+  end)
 
   -- ------------------------------------------------------------------ auto
-  -- "auto" tries telescope first, then fzf-lua.
-  do
+  with_engines(BOTH, function(fake)
+    use_engine("auto")
+    picker.insert()
+    eq(fake.calls[1].opts.engine, "telescope", "auto: telescope wins when both are installed")
+    eq(#fake.calls, 1, "auto: fzf-lua is not consulted")
+  end)
+
+  with_engines({ telescope = "not installed", ["fzf-lua"] = true }, function(fake)
     use_engine("auto")
     local buf = target()
-    local tele = fake_telescope(1)
-    local fzf = fake_fzf(1)
     picker.insert()
-    drop_telescope()
-    package.loaded["fzf-lua"] = nil
-
-    ok(tele.found, "auto: telescope wins when both are installed")
-    eq(fzf.items, nil, "auto: fzf-lua is not consulted")
-    vim.wait(1000, function()
-      return line_of(buf) ~= "ab"
-    end)
-    eq(line_of(buf), "a🚀b", "auto: the glyph still reaches the buffer")
-  end
-
-  do
-    use_engine("auto")
-    local buf = target()
-    local fzf = fake_fzf(2)
-    picker.insert()
-    package.loaded["fzf-lua"] = nil
-
-    ok(fzf.items ~= nil, "auto: falls through to fzf-lua without telescope")
+    eq(fake.calls[1].opts.engine, "fzf-lua", "auto: falls through to fzf-lua without telescope")
+    fake:pick(PICKS[2])
     eq(line_of(buf), "a🔥b", "auto: ... and inserts through it")
-  end
+  end)
+
+  with_engines(NONE, function(fake)
+    use_engine("auto")
+    local buf = target()
+    eq(insert_with_select(1), 2, "auto: vim.ui.select without either, snacks or not")
+    eq(#fake.calls, 0, "auto: no list then")
+    eq(line_of(buf), "a🚀b", "auto: ... and inserts through it")
+  end)
 
   -- -------------------------------------------------- explicit engine misses
   -- `engine = "select"` must not reach an installed backend ...
-  do
+  with_engines(BOTH, function(fake)
     use_engine("select")
     local buf = target()
-    local tele = fake_telescope(1)
-    local real_select = vim.ui.select
-    vim.ui.select = function(items, _, on_choice)
-      eq(#items, 2, "select: the fallback gets the configured picks")
-      on_choice(items[1], 1)
-    end
-    picker.insert()
-    vim.ui.select = real_select
-    drop_telescope()
-
-    eq(tele.found, nil, "select: an installed telescope is deliberately skipped")
+    eq(insert_with_select(1), 2, "select: the fallback gets the configured picks")
+    eq(#fake.calls, 0, "select: an installed telescope is deliberately skipped")
     eq(line_of(buf), "a🚀b", "select: inserted through vim.ui.select")
-  end
+  end)
 
   -- ... and an engine that is named but not installed degrades to the
-  -- fallback rather than doing nothing.
+  -- fallback rather than doing nothing, or taking the other one.
+  for engine, other in pairs({ telescope = "fzf-lua", ["fzf-lua"] = "telescope" }) do
+    with_engines({ [engine] = "not installed", [other] = true }, function(fake)
+      use_engine(engine)
+      local buf = target()
+      insert_with_select(2)
+      eq(line_of(buf), "a🔥b", engine .. " requested but missing: falls back to vim.ui.select")
+      eq(#fake.calls, 0, engine .. " requested but missing: " .. other .. " does not stand in")
+    end)
+  end
+
+  -- ------------------------------------------------- the engine does not open
   do
+    pick.register("emojis-broken", {
+      serves = function()
+        return true
+      end,
+      list = function()
+        error("no window", 0)
+      end,
+    })
     use_engine("telescope")
-    local buf = target()
-    local real_select = vim.ui.select
-    vim.ui.select = function(items, _, on_choice)
-      on_choice(items[2], 2)
-    end
-    picker.insert()
-    vim.ui.select = real_select
-    eq(line_of(buf), "a🔥b", "telescope requested but missing: falls back to vim.ui.select")
+    local buf, offered = target(), nil
+    local said = H.notices(function()
+      offered = insert_with_select(1)
+    end)
+    pick.unregister("emojis-broken")
+    ok((said.error[1] or ""):find("the picker did not open: ", 1, true), "an engine that fails while it opens is reported")
+    ok((said.error[1] or ""):find("no window", 1, true), "... with its reason")
+    eq(offered, nil, "... and nothing else opens over it")
+    eq(line_of(buf), "ab", "... nor is anything inserted")
+  end
+
+  -- ----------------------------------------------------- the place is gone
+  -- The pick comes later: by then something else can be where it was asked for.
+  for what, leave in pairs({
+    ["another buffer"] = function(buf)
+      vim.bo[buf].bufhidden = "hide"
+      H.scratch()
+    end,
+    ["another window"] = function()
+      vim.cmd("new")
+    end,
+  }) do
+    with_engines(BOTH, function(fake)
+      use_engine("telescope")
+      local buf = target()
+      picker.insert()
+      leave(buf)
+      local now = vim.api.nvim_get_current_buf()
+      local said = H.notices(function()
+        fake:pick(PICKS[1])
+      end)
+      eq(line_of(buf), "ab", what .. ": nothing is inserted where it was asked for")
+      eq(line_of(now), "", what .. ": nor here")
+      eq(said.warn[1], "the place the glyph was picked for is gone, nothing inserted: 🚀", what .. ": a message names it")
+      vim.cmd("silent! only")
+    end)
   end
 
   config.setup({})
