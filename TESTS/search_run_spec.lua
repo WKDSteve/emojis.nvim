@@ -148,6 +148,36 @@ return function(H)
     ok(said.info[#said.info]:find("Found 3 emojis under ", 1, true) ~= nil, "finish: count reports emojis, not lines")
   end
 
+  -- Lines that are no match: a context line and rg's note on a binary file, both under a path with an emoji.
+  do
+    local out = "C:\\p🚀\\a.md:12:5:a 🚀🔥 :30: ⭐\nC:\\p🚀\\a.md-13-plain\n"
+      .. 'C:\\p🚀\\b.bin: binary file matches (found "\\0" byte around offset 70000)\n'
+    local cmd
+    local said = H.notices(function(record)
+      cmd = with_rg({ out }, 0, function()
+        search.run("count", nil, nil)
+        vim.wait(2000, function()
+          return #record.info > 1
+        end, 5)
+      end)
+    end)
+    ok(said.info[#said.info]:find("Found 3 emojis under ", 1, true) ~= nil, "finish: count skips lines that are no match")
+    eq(vim.tbl_contains(cmd, "--max-columns=0"), true, "run: count asks for the whole text of long lines")
+    eq(vim.tbl_contains(config.get().search.extra_args, "--max-columns=0"), false, "run: ... for that call only")
+  end
+
+  do
+    local said = H.notices(function(record)
+      with_rg({ "p🚀/a.md: no line number\n" }, 0, function()
+        search.run("count", nil, nil)
+        vim.wait(2000, function()
+          return #record.warn > 0
+        end, 5)
+      end)
+    end)
+    eq(said.warn[1], "search output could not be parsed", "finish: count of unparsable output says so")
+  end
+
   -- `clear`/`replace` collect first and then hand the raw match lines to the
   -- confirm-gated file mutation (covered end to end in search_spec.lua).
   do
