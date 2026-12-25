@@ -121,6 +121,32 @@ return function(H)
     ok(said(rec, "info", "neither telescope.nvim nor fzf-lua found"), "check: with neither, the fallback is noted")
   end
 
+  -- ------------------------------------- "auto" follows the engine of pickers.nvim
+  do
+    local pick = require("lib.nvim.pick")
+    if type(pick.auto) ~= "function" then
+      print("n/a  check: the engine of pickers.nvim: this lib.nvim has no pick.auto")
+    else
+      pick.register("emojis-health", {
+        engine = function()
+          return "snacks"
+        end,
+        serves = function()
+          return true
+        end,
+        list = function() end,
+      })
+      local rec = report()
+      config.setup({ picker = { engine = "telescope" } })
+      local explicit = report()
+      config.setup({})
+      pick.unregister("emojis-health")
+      ok(said(rec, "ok", "insert picker uses snacks"), "check: the engine set in pickers.nvim is named")
+      ok(not said(rec, "info", "uses vim.ui.select"), "check: ... and no fallback is claimed")
+      ok(not said(explicit, "ok", "insert picker uses snacks"), "check: an engine set here is not replaced")
+    end
+  end
+
   -- -------------------------------------------------------------- ripgrep
   do
     local real_exec = vim.fn.executable

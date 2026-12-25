@@ -210,11 +210,13 @@ preview.hl_group ~
   Highlight group used for the preview extmarks. Default: `"IncSearch"`.
 
 picker.engine ~
-  Insert-picker engine: `"auto"` tries telescope.nvim then fzf-lua (both
-  optional), falling back to `vim.ui.select`; `"telescope"`/`"fzf-lua"` force
-  one (still falling back if not installed); `"select"` always uses
-  `vim.ui.select`. The engine pickers.nvim is set to plays no part. Default:
-  `"auto"`.
+  Insert-picker engine: `"auto"` takes the engine set in pickers.nvim
+  (telescope.nvim, fzf-lua, snacks.nvim or its own list), when lib.nvim has
+  `pick.auto`; else, and when that one is not there, telescope.nvim then
+  fzf-lua (both optional), falling back to `vim.ui.select`.
+  `"telescope"`/`"fzf-lua"` force one (still falling back if not installed);
+  `"select"` always uses `vim.ui.select`. With one of these three the engine
+  of pickers.nvim plays no part. Default: `"auto"`.
 
 overlay.mode ~
   Default interaction mode for `:Emojis overlay`: `"grid"` (hjkl/arrows +

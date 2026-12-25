@@ -104,8 +104,9 @@ project. Defaulting the confirmation dialog to "cancel" means a stray
 
 `:Emojis insert` opens a fuzzy picker at the cursor over the full catalog
 (450+ entries, `opts.picks`), inserting the chosen glyph. Engine
-auto-detected (`picker.engine = "auto"`): telescope.nvim or fzf-lua if
-installed, else `vim.ui.select`. The two are opened through `lib.nvim.pick`;
+auto-detected (`picker.engine = "auto"`): the engine set in pickers.nvim
+(snacks.nvim and its own list included), else telescope.nvim or fzf-lua if
+installed, else `vim.ui.select`. They are opened through `lib.nvim.pick`;
 with pickers.nvim installed the list has its extras as well (the hint at its
 cheatsheet, which takes one row of the list on fzf-lua, and `<Esc>` twice to
 leave fzf). Every insertion — from here and from the
@@ -140,7 +141,8 @@ Each glyph carries English and German search terms, shown after a `·`, and,
 not shown, its section's and the ASCII spelling of umlauts. telescope matches
 all of them. fzf-lua matches the shown text only: `ampel` finds the two
 traffic lights that show the word, not the coloured circles of that section,
-and `gruen` is no more than these letters in this order, so type `grün`.
+and `gruen` is no more than these letters in this order, so type `grün`
+(`"auto"` opens fzf-lua when pickers.nvim is set to it).
 With `picker.frecency` (default on) the list is ordered by usage, and
 uses from other commands count too: `toggle`/`add` (the state left in the
 buffer), `unicode name` and `unicode search` (a look, half a use) and

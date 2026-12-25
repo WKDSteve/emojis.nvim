@@ -119,7 +119,8 @@ local DEFAULTS = {
     hl_group = "IncSearch",
   },
 
-  -- Insert-picker engine: "auto" tries telescope.nvim then fzf-lua (both
+  -- Insert-picker engine: "auto" takes the engine set in pickers.nvim (snacks
+  -- and its own list included), else telescope.nvim then fzf-lua (all
   -- optional), falling back to vim.ui.select.
   picker = {
     engine = "auto",
