@@ -200,35 +200,61 @@ return function(H)
     end)
   end
 
-  -- the line grows while the menu is open: the glyph goes to its place, typing goes on behind it
-  local float_keys = { ["<F2>"] = "picker", ["<F3>"] = "overlay grid" }
-  for key, what in pairs(float_keys) do
-    rpc("nvim_command", "enew!")
-    rpc("nvim_buf_set_lines", 0, 0, -1, false, { "ab" })
-    local buf = rpc("nvim_get_current_buf")
-    rpc("nvim_input", "i")
-    wait(function()
-      return mode() == "i"
-    end)
-    rpc("nvim_win_set_cursor", 0, { 1, 1 })
-    rpc("nvim_input", key)
-    wait(function()
-      return #rpc("nvim_list_wins") > 1 and mode() == "n"
-    end)
-    rpc("nvim_buf_set_text", buf, 0, 0, 0, 0, { "__" })
-    rpc("nvim_input", "<CR>")
-    wait(function()
-      return #rpc("nvim_list_wins") == 1 and mode() == "i"
-    end)
-    rpc("nvim_input", "X")
-    wait(function()
-      return line():find("X", 1, true) ~= nil
-    end)
-    eq(line(), "__a✅Xb", what .. ": the line changed meanwhile")
-    rpc("nvim_input", "<Esc>")
-    wait(function()
-      return mode() == "n"
-    end)
+  -- the text changes while the menu is open: the glyph and the typing go where the menu was opened, however far that has
+  -- moved, and nowhere when that line is gone
+  local GREW, ABOVE = { 0, 0, 0, 0, { "__" } }, { 0, 0, 0, 0, { "new", "" } }
+  local GONE = { 0, 0, 1, 0, { "" } }
+  local changes = {
+    { "the line grew", { "ab" }, GREW, "<CR>", "__a@Xb" },
+    { "the line grew", { "ab" }, GREW, "<Esc>", "__aXb" },
+    { "a line came above", { "ab" }, ABOVE, "<CR>", "new|a@Xb" },
+    { "a line came above", { "ab" }, ABOVE, "<Esc>", "new|aXb" },
+    -- the line behind it stands there now, with the same text
+    { "the line is gone", { "ab", "ab" }, GONE, "<CR>", "ab" },
+    { "the line is gone", { "ab", "ab" }, GONE, "<Esc>", "ab" },
+  }
+  for key, what in pairs(menus) do
+    for _, case in ipairs(changes) do
+      local why, lines, change, answer, want = unpack(case)
+      local buf
+      local function text()
+        return (table.concat(rpc("nvim_buf_get_lines", buf, 0, -1, false), "|"):gsub("✅", "@"))
+      end
+      rpc("nvim_command", "enew!")
+      buf = rpc("nvim_get_current_buf")
+      rpc("nvim_buf_set_lines", buf, 0, -1, false, lines)
+      rpc("nvim_input", "i")
+      wait(function()
+        return mode() == "i"
+      end)
+      rpc("nvim_win_set_cursor", 0, { 1, 1 })
+      rpc("nvim_input", key)
+      wait(function()
+        return #rpc("nvim_list_wins") > 1 and mode() == ((key == "<F6>" or key == "<F7>") and "t" or "n")
+      end)
+      rpc("nvim_buf_set_text", buf, unpack(change))
+      rpc("nvim_input", answer)
+      local typed = want:find("X", 1, true) ~= nil
+      local at = ("%s, %s, %s"):format(what, why, answer)
+      wait(function()
+        return #rpc("nvim_list_wins") == 1 and mode() == (typed and "i" or "n")
+      end)
+      if typed then
+        rpc("nvim_input", "X")
+        wait(function()
+          return text():find("X", 1, true) ~= nil
+        end)
+      else
+        -- time for an answer that comes late
+        vim.wait(50)
+        eq(mode(), "n", at .. ": no typing in a line of another text")
+      end
+      eq(text(), want, at)
+      rpc("nvim_input", "<Esc>")
+      wait(function()
+        return mode() == "n"
+      end)
+    end
   end
 
   vim.fn.jobstop(child)

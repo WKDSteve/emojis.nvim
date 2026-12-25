@@ -20,8 +20,8 @@ local M = {}
 ---@class Emojis.InsertOrigin
 ---@field win integer
 ---@field buf integer
----@field row integer  1-based
----@field col integer  0-based byte column
+---@field row integer  1-based; with a place brought up to date by `is_back`
+---@field col integer  0-based byte column; likewise
 ---@field line string  the line as it stood
 ---@field done boolean|nil  insert mode goes on already, there is nothing left to resume
 ---@field waits_for integer|nil  the column to go on at once terminal mode is over
@@ -47,7 +47,9 @@ end
 ---@class Emojis.Place
 ---@field win integer
 ---@field buf integer
+---@field where fun(): integer[]|nil  Where it is now, after `release` where it was then; nil when it is gone.
 ---@field release fun(): integer[]|nil  Where it is now; also ends the watch over it.
+---@field hold fun(at: integer[])  Watch over `at` from now on, no-op after `release`.
 
 ---The place a glyph picked later goes to: at the cursor, or with `after` behind
 ---the character under it. For a menu that stays open while another window is
@@ -61,7 +63,32 @@ function M.place(after)
   if after then
     col = col + #vim.fn.matchstr(api.nvim_get_current_line():sub(col + 1), "^.")
   end
-  return { win = win, buf = buf, release = hold(buf, { pos[1] - 1, col }) }
+  local last ---@type integer[]|nil
+  local release = hold(buf, { pos[1] - 1, col }) ---@type (fun(): integer[]|nil)|nil
+  local place = { win = win, buf = buf }
+  function place.hold(at)
+    if release then
+      release()
+      release = hold(buf, at)
+    end
+  end
+  function place.where()
+    if release then
+      last = release()
+      -- `hold` answers once; a place that is lost stays lost
+      release = last and hold(buf, last) or function() end
+    end
+    return last
+  end
+  function place.release()
+    if not release then
+      return nil
+    end
+    last = release()
+    release = nil
+    return last
+  end
+  return place
 end
 
 ---Whether the current buffer takes a glyph at all, and a message when it does
@@ -114,14 +141,41 @@ function M.put_at(glyph, place)
   return put(glyph, place, place.release())
 end
 
----Whether the window, buffer and line of `origin` are the current ones.
+---Whether the end of insert mode has taken the indent of the line of `origin`: it
+---does when nothing was typed in it.
 ---@param origin Emojis.InsertOrigin
 ---@return boolean
 ---@internal
-local function is_back(origin)
-  return api.nvim_get_current_win() == origin.win
-    and api.nvim_get_current_buf() == origin.buf
-    and api.nvim_win_get_cursor(origin.win)[1] == origin.row
+local function lost_indent(origin)
+  return origin.line:match("^%s+$") ~= nil and api.nvim_get_current_line() == ""
+end
+
+---Whether the window, buffer and line of `origin` are the current ones. The line
+---is the one `place` is in by now, wherever it has moved to, and `origin` is
+---brought up to date with it. When the place is gone, so is the line, also when
+---another one with the same text stands there.
+---@param origin Emojis.InsertOrigin
+---@param place Emojis.Place|nil
+---@return boolean
+---@internal
+local function is_back(origin, place)
+  if api.nvim_get_current_win() ~= origin.win or api.nvim_get_current_buf() ~= origin.buf then
+    return false
+  end
+  if place then
+    local at = place.where()
+    if at then
+      origin.row = at[1] + 1
+    end
+    -- with the indent the text the place was in has gone: the column is the one of before
+    if not lost_indent(origin) then
+      if not at then
+        return false
+      end
+      origin.col = at[2]
+    end
+  end
+  return api.nvim_win_get_cursor(origin.win)[1] == origin.row
 end
 
 ---Go on in insert mode with the cursor at byte `col` of the line of `origin`.
@@ -161,26 +215,19 @@ local function type_at(origin, col)
   pcall(api.nvim_win_set_cursor, origin.win, { origin.row, col })
 end
 
----Whether the end of insert mode has taken the indent of the line of `origin`: it
----does when nothing was typed in it.
----@param origin Emojis.InsertOrigin
----@return boolean
----@internal
-local function lost_indent(origin)
-  return origin.line:match("^%s+$") ~= nil and api.nvim_get_current_line() == ""
-end
-
 ---The menu opened from `origin` was cancelled: insert mode goes on where it was.
----No-op without an origin, or when the user is somewhere else by now.
+---No-op without an origin, or when the user is somewhere else by now or the line
+---is gone.
 ---@param origin Emojis.InsertOrigin|nil
+---@param place Emojis.Place|nil  where the text goes on when it has changed meanwhile
 ---@return nil
-function M.resume(origin)
-  if not origin or origin.done or not is_back(origin) then
+function M.resume(origin, place)
+  if not origin or origin.done or not is_back(origin, place) then
     return
   end
   origin.done = true
-  if lost_indent(origin) then
-    pcall(api.nvim_set_current_line, origin.line)
+  if lost_indent(origin) and pcall(api.nvim_set_current_line, origin.line) and place then
+    place.hold({ origin.row - 1, origin.col })
   end
   type_at(origin, math.min(origin.col, #api.nvim_get_current_line()))
 end
@@ -188,8 +235,9 @@ end
 ---For a menu that does not say when it is cancelled: `resume` once the window of
 ---`origin` is entered again.
 ---@param origin Emojis.InsertOrigin|nil
+---@param place Emojis.Place|nil  as for `resume`
 ---@return nil
-function M.resume_on_return(origin)
+function M.resume_on_return(origin, place)
   if not origin or origin.done then
     return
   end
@@ -205,7 +253,7 @@ function M.resume_on_return(origin)
         return
       end
       vim.schedule(function()
-        M.resume(origin)
+        M.resume(origin, place)
       end)
       return true
     end,
@@ -223,13 +271,11 @@ function M.at_cursor(glyph, origin, place)
   if type(glyph) ~= "string" or glyph == "" then
     return false
   end
-  if origin and not is_back(origin) then
+  local at = place and place.release()
+  if origin and not is_back(origin, place) then
     origin = nil
   end
-  local at = place and place.release()
-  -- the line may have changed while the menu was open: then the place knows the column, not the origin
-  local as_it_was = origin and (api.nvim_get_current_line() == origin.line or lost_indent(origin))
-  if place and not as_it_was and not (origin and at and at[1] + 1 == origin.row) then
+  if place and not origin then
     if not put(glyph, place, at) then
       return false
     end
@@ -249,8 +295,8 @@ function M.at_cursor(glyph, origin, place)
     return false
   end
   if origin then
-    M.resume(origin)
-    col = (at and not as_it_was) and at[2] or origin.col
+    M.resume(origin, place)
+    col = origin.col
   end
   local line = api.nvim_buf_get_lines(buf, row - 1, row, false)[1] or ""
   col = math.min(col, #line)

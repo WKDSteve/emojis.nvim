@@ -247,11 +247,11 @@ local function try_engines(picks, engines, origin)
     end,
   })
   if handle then
-    insert.resume_on_return(origin)
+    insert.resume_on_return(origin, place)
   else
     place.release()
     notify.error("the picker did not open: " .. tostring(reason))
-    insert.resume(origin)
+    insert.resume(origin, place)
   end
   return true
 end
@@ -274,7 +274,7 @@ local function select_fallback(picks, origin)
   local function on_choice(idx)
     if not idx then
       place.release()
-      insert.resume(origin)
+      insert.resume(origin, place)
       return
     end
     local entry = picks[idx]
@@ -302,7 +302,7 @@ local function select_fallback(picks, origin)
     end)
   end
   -- whatever replaced `vim.ui.select` may call back before its own window is gone
-  insert.resume_on_return(origin)
+  insert.resume_on_return(origin, place)
 end
 
 ---Open the insert picker at the cursor (telescope/fzf-lua per
