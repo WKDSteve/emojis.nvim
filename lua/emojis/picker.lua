@@ -4,6 +4,7 @@
 --- telescope.nvim and fzf-lua are optional soft dependencies for a live-search
 --- picker over the full catalog (`config.picker.engine`), opened through
 --- `lib.nvim.pick`; `vim.ui.select` is the built-in fallback and always works.
+--- With `"auto"` the engine set in pickers.nvim goes first, snacks included.
 
 local notify = require("emojis.util.notify")
 local config = require("emojis.config")
@@ -207,6 +208,22 @@ local ENGINES = {
   ["fzf-lua"] = { "fzf-lua" },
 }
 
+---The engines to ask for with `picker.engine = engine`, best first; nil for `"select"`. With `"auto"` the engine set
+---in pickers.nvim goes in front (`lib.nvim.pick.auto`; a lib.nvim without it keeps the order of this plugin). An
+---engine set here is taken as it is.
+---@param engine string
+---@return Lib.Pick.Engine[]|nil
+function M.engines(engine)
+  local order = ENGINES[engine]
+  if engine == "auto" then
+    local has_pick, pick = pcall(require, "lib.nvim.pick")
+    if has_pick and type(pick.auto) == "function" then
+      return pick.auto(order)
+    end
+  end
+  return order
+end
+
 ---@type boolean  The message about an old lib.nvim was shown.
 local told = false
 
@@ -325,7 +342,8 @@ function M.insert()
   picks = M.entries(picks, vim.api.nvim_get_current_buf())
   local engine = config.get().picker.engine
 
-  if not (ENGINES[engine] and try_engines(picks, ENGINES[engine], origin)) then
+  local engines = M.engines(engine)
+  if not (engines and try_engines(picks, engines, origin)) then
     select_fallback(picks, origin)
   end
 end
