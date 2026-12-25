@@ -305,10 +305,15 @@ function M.apply(action, lines, cfg)
     return M.clear(lines)
   elseif action == "replace" or action == "unreplace" then
     -- The catalog's forms count even when the user's `picks` replaced the list:
-    -- `names` still comes from the catalog then.
+    -- `names` still comes from the catalog then. A pick for the same codepoint wins, also one
+    -- written without the selector.
     local vs16 = M.vs16_codepoints(require("emojis.catalog").entries())
-    for cp in pairs(M.vs16_codepoints(cfg.picks)) do
-      vs16[cp] = true
+    local own = M.vs16_codepoints(cfg.picks)
+    for _, pick in ipairs(cfg.picks or {}) do
+      local cp = patterns.codepoint(pick[1])
+      if own[cp] or pick[1] == patterns.encode(cp) then
+        vs16[cp] = own[cp]
+      end
     end
     return M[action](lines, cfg.names, vs16)
   elseif action == "wrap" then
