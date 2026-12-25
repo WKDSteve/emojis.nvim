@@ -73,7 +73,7 @@ return {
       },
       packages = { { name = "ripgrep", why = "the cwd scope of the test sheets; without it they are a reported skip" } },
       -- `testing ci land`: a check branch ci/** runs the hosted legs, main moves only once it is green there
-      land = true,
+      land = { mac_later = true },
     },
     steps = {
       ["workflow-in-sync"] = { preset = "workflow-in-sync" },
