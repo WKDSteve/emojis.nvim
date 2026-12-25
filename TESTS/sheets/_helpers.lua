@@ -240,13 +240,16 @@ function _G.stub_curl()
 end
 
 ---Take a plugin out of the editor, as a scratch config without it would be: off the runtimepath, its modules unloaded.
----@param repo string  Directory name ("ui.nvim").
+---Found by what the directory holds, not by its name: `$LIB_NVIM_DIR` may point at a checkout called anything.
+---@param marker string  A path only that plugin has ("lua/ui").
 ---@param prefix string  Its Lua module root ("ui").
-function _G.without(repo, prefix)
+function _G.without(marker, prefix)
+  local before = vim.opt.runtimepath:get()
   local kept = vim.tbl_filter(function(dir)
-    return vim.fs.basename(vim.fs.normalize(dir)) ~= repo
-  end, vim.split(vim.o.runtimepath, ",", { plain = true }))
-  vim.o.runtimepath = table.concat(kept, ",")
+    return uv.fs_stat(dir .. "/" .. marker) == nil
+  end, before)
+  assert(#kept < #before, "nothing on the runtimepath has " .. marker)
+  vim.opt.runtimepath = kept
   for name in pairs(package.loaded) do
     if name == prefix or name:sub(1, #prefix + 1) == prefix .. "." then
       package.loaded[name] = nil

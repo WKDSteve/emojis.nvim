@@ -8,7 +8,7 @@ return {
   steps = {
     {
       lua = [[dofile(vim.fn.getcwd() .. "/TESTS/sheets/_helpers.lua")
-      _G.without("lib.nvim", "lib")]],
+      _G.without("lua/lib/nvim", "lib")]],
       note = "no setup(): it could not register :Emojis here",
     },
     { expect = [[not pcall(require, "lib.nvim.bindings.usercmd.composer")]], note = "lib.nvim is really gone" },
