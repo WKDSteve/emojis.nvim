@@ -39,9 +39,9 @@ return {
     { lua = [[vim.cmd("cclose")]] },
 
     { keys = ":Emojis count cwd<CR>" },
-    { wait = [[_G.done("Found 4 matches")]], note = "everything" },
+    { wait = [[_G.done("Found 4 emojis")]], note = "everything" },
     { keys = ":Emojis count cwd *.md<CR>" },
-    { wait = [[_G.done("Found 3 matches")]], note = "the glob narrows it to the Markdown files" },
+    { wait = [[_G.done("Found 3 emojis")]], note = "the glob narrows it to the Markdown files" },
 
     -- the confirmation: cancelled, nothing is written
     { keys = ":Emojis clear cwd<CR>" },

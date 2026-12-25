@@ -30,7 +30,7 @@ return {
     },
     { lua = [[vim.cmd("cclose")]] },
     { keys = ":Emojis count cwd *.md<CR>" },
-    { wait = [[_G.done("Found 2 matches")]], note = "the glob narrows it to the Markdown file" },
+    { wait = [[_G.done("Found 2 emojis")]], note = "the glob narrows it to the Markdown file" },
     { lua = [[vim.system = _G.system]], note = "vim.system is back" },
     { expect = [[type(vim.system) == "function"]] },
   },

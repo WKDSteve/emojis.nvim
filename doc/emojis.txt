@@ -349,7 +349,7 @@ visual  The lines of the last / current visual selection.
 cwd     All files under the working directory, searched asynchronously with
         ripgrep, for `list`, `count`, `clear` and `replace`. `list` puts the
         matching lines into the quickfix list and `count` reports the number
-        of matching lines (not of emojis); `clear`/`replace` collect the same
+        of emojis; `clear`/`replace` collect the same
         matches, then ask for confirmation (default: cancel) before mutating
         every matched file. Run `:Emojis list cwd`
         first as a dry-run preview. Buffers with unsaved changes are skipped

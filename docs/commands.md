@@ -205,7 +205,7 @@ mid-batch (removed, made read-only, ... after the scan) is reported on its
 own, counted as "failed", and does not stop the rest of the batch.
 
 `list cwd` puts the matching lines into the quickfix list; `count cwd` reports
-the number of matching lines, not of emojis.
+the number of emojis on them.
 
 Additional arguments after the `cwd` keyword are passed through to ripgrep
 as extra `--glob` filters (e.g. `*.md` for Markdown files only).

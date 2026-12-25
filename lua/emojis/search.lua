@@ -239,7 +239,17 @@ local function finish(action, lines, cwd)
   end
 
   if action == "count" then
-    notify.info(("Found %d match%s under %s"):format(#lines, #lines == 1 and "" or "es", fn.fnamemodify(cwd, ":~")))
+    -- rg reports matching lines; count the emojis in the text of each, not in the `file:line:` prefix
+    local texts = {}
+    for i = 1, #lines do
+      texts[i] = lines[i]:match("^.-:%d+:(.*)$") or lines[i]
+    end
+    local n = ops.count(texts)
+    if n == 0 then
+      notify.info("no emojis found under cwd")
+      return
+    end
+    notify.info(("Found %d emoji%s under %s"):format(n, n == 1 and "" or "s", fn.fnamemodify(cwd, ":~")))
     return
   end
 

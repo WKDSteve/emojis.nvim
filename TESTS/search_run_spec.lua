@@ -137,14 +137,15 @@ return function(H)
 
   do
     local said = H.notices(function(record)
-      with_rg({ "x.txt:1:a 🚀\ny.txt:2:b 🔥\n" }, 0, function()
+      -- three emojis on two lines, in a file whose own name holds one
+      with_rg({ "x🚀.txt:1:a 🚀🔥\ny.txt:2:b 🔥\n" }, 0, function()
         search.run("count", nil, nil)
         vim.wait(2000, function()
           return #record.info > 1
         end, 5)
       end)
     end)
-    ok(said.info[#said.info]:find("Found 2 matches under ", 1, true) ~= nil, "finish: count reports matches, not files")
+    ok(said.info[#said.info]:find("Found 3 emojis under ", 1, true) ~= nil, "finish: count reports emojis, not lines")
   end
 
   -- `clear`/`replace` collect first and then hand the raw match lines to the
@@ -262,6 +263,30 @@ return function(H)
     eq(#qf, 2, "jobstart fallback: both matches arrive")
     eq(qf[1].text, "split 🚀 here", "jobstart fallback: a line split across callbacks is rejoined")
     eq(said.info[#said.info], "Found 2 matches -> quickfix", "jobstart fallback: same reporting as vim.system")
+  end
+
+  do
+    local real_system, real_exec, real_job = vim.system, vim.fn.executable, vim.fn.jobstart
+    vim.fn.executable = function()
+      return 1
+    end
+    ---@diagnostic disable-next-line: cast-local-type
+    vim.system = nil
+    vim.fn.jobstart = function(_, opts)
+      opts.on_stdout(0, { "p.txt:3:one 🚀 two ⭐", "" })
+      opts.on_exit(0, 0)
+      return 1
+    end
+
+    local said = H.notices(function(record)
+      search.run("count", nil, nil)
+      vim.wait(2000, function()
+        return #record.info > 1
+      end, 5)
+    end)
+    vim.system, vim.fn.executable, vim.fn.jobstart = real_system, real_exec, real_job
+
+    ok(said.info[#said.info]:find("Found 2 emojis under ", 1, true) ~= nil, "jobstart fallback: count counts emojis")
   end
 
   -- ------------------------------------------------------------ pinned fix
