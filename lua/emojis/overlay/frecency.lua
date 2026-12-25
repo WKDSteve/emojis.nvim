@@ -23,8 +23,14 @@
 --- write is guarded: a missing, unreadable, or corrupt file degrades to "no
 --- usage recorded yet" rather than erroring, because losing a usage histogram
 --- must never break emoji insertion.
+---
+--- A broken file is copied beside itself (`lib.nvim.fs.quarantine`) before a
+--- fresh one replaces it. One that cannot be read, or cannot be copied, stays as
+--- it is: usage then counts for this session only, and that is said once.
 
 local read = require("lib.nvim.fs.read")
+
+local uv = vim.uv or vim.loop
 
 local M = {}
 
@@ -49,37 +55,48 @@ function M.path()
   return _path
 end
 
----Read the whole file, or nil if it does not exist / cannot be read.
----@param path string
----@return string|nil
----@internal
-local function read_file(path)
-  return (read(path))
-end
+---What stands in the way of writing the store: the bytes of a file that is
+---(partly) no usage store, or why the file could not be read.
+---@class Emojis.Frecency.Trouble
+---@field broken? string
+---@field unread? string
 
----The usage on disk, nil when there is no readable store there.
----@return table<string, {count: integer, last: integer}>|nil
+---The usage on disk, nil when there is no usable store there.
+---@return table<string, {count: integer, last: integer}>|nil store
+---@return Emojis.Frecency.Trouble|nil trouble  nil: writing the store loses nothing
 ---@internal
 local function from_disk()
-  local data = read_file(M.path())
-  if not data or data == "" then
+  local path = M.path()
+  local data, err = read(path)
+  if not data then
+    -- Only "there is no such file" is an empty store. A file that is locked or
+    -- denied right now still holds its usage.
+    local _, _, code = uv.fs_lstat(path)
+    if code == "ENOENT" or code == "ENOTDIR" then
+      return nil
+    end
+    return nil, { unread = tostring(err) }
+  end
+  if data == "" then
     return nil
   end
 
   local ok, decoded = pcall(vim.json.decode, data)
   if not ok or type(decoded) ~= "table" then
-    return nil
+    return nil, { broken = data }
   end
 
   -- Accept only well-formed entries; a hand-edited or truncated file must not
   -- poison scoring with nil/NaN arithmetic later.
-  local store = {}
+  local store, dropped = {}, false
   for glyph, entry in pairs(decoded) do
     if type(glyph) == "string" and type(entry) == "table" and type(entry.count) == "number" then
       store[glyph] = { count = entry.count, last = type(entry.last) == "number" and entry.last or 0 }
+    else
+      dropped = true
     end
   end
-  return store
+  return store, dropped and { broken = data } or nil
 end
 
 ---Load the store from disk (once per session).
@@ -90,15 +107,68 @@ local function load()
   return _store
 end
 
----Persist the store. Best-effort: failures are silent by design (see module doc).
+---@type boolean  The last save was refused: `_store` holds usage the file does not.
+local _refused = false
+
+---@type table<string, true>  Refusals that were told already, by path and cause.
+local _told = {}
+
+---Say once per file and cause that the usage is not saved.
+---@param path string
+---@param why string
 ---@return nil
 ---@internal
-local function save()
+local function refuse(path, why)
+  local key = path .. "\0" .. why
+  if not _told[key] then
+    _told[key] = true
+    require("emojis.util.notify").warn(("emoji usage is not saved, %s is left as it is: %s"):format(path, why))
+  end
+end
+
+---Whether the store may be written over what `from_disk` found. A broken file
+---is copied beside itself first.
+---@param path string
+---@param trouble Emojis.Frecency.Trouble|nil
+---@return boolean
+---@internal
+local function may_write(path, trouble)
+  if not trouble then
+    return true
+  end
+  if not trouble.broken then
+    refuse(path, trouble.unread or "it cannot be read")
+    return false
+  end
+  local found, quarantine = pcall(require, "lib.nvim.fs.quarantine")
+  if not found then
+    refuse(path, "it is broken, and lib.nvim.fs.quarantine is missing, update lib.nvim")
+    return false
+  end
+  local backup, ok, err = quarantine(path, trouble.broken)
+  if not ok then
+    refuse(path, "it is broken and could not be copied: " .. tostring(err))
+    return false
+  end
+  require("emojis.util.notify").warn(("the emoji usage file was broken, original kept at %s"):format(backup))
+  return true
+end
+
+---Persist the store. Best-effort: a write that fails is silent by design (see
+---module doc), a file that must not be replaced is said once.
+---@param trouble Emojis.Frecency.Trouble|nil  what `from_disk` just said
+---@return nil
+---@internal
+local function save(trouble)
   if not _store then
     return
   end
 
   local path = M.path()
+  _refused = not may_write(path, trouble)
+  if _refused then
+    return
+  end
   -- mkdir() raises (E739) when the directory cannot be made -- a component that
   -- already exists as a file, a read-only parent. Unguarded, that error left
   -- this best-effort save and took its caller with it: `record()` runs on every
@@ -124,6 +194,7 @@ end
 function M.set_path(path)
   _path = path
   _store = nil
+  _refused = false
 end
 
 ---Whether usage is recorded at all: on while either consumer of the store
@@ -168,7 +239,12 @@ function M.record(glyph, weight)
 
   -- What another Neovim recorded since is on disk only; saving the store of this
   -- one over it dropped that usage.
-  _store = from_disk() or load()
+  local disk, trouble = from_disk()
+  -- While the file must not be written the usage lives here only; as soon as it
+  -- can be used again, what it holds counts.
+  if not (trouble and _refused) then
+    _store = disk or _store or {}
+  end
   local store = _store
   local entry = store[glyph]
   if entry then
@@ -178,7 +254,7 @@ function M.record(glyph, weight)
     store[glyph] = { count = weight, last = os.time() }
   end
 
-  save()
+  save(trouble)
 end
 
 ---Frecency score per `M.key`, summed over every spelling recorded.
@@ -267,8 +343,9 @@ end
 ---Drop all recorded usage (in memory and on disk).
 ---@return nil
 function M.reset()
+  local _, trouble = from_disk()
   _store = {}
-  save()
+  save(trouble)
 end
 
 return M

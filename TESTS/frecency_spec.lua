@@ -270,6 +270,104 @@ return function(H)
     eq(#vim.fn.glob(path .. ".*", false, true), 0, "save: and nothing beside it")
   end
 
+  -- ------------------------------------------------------ a broken store
+  do
+    local warned = {}
+    local real_notify = package.loaded["emojis.util.notify"]
+    package.loaded["emojis.util.notify"] = {
+      info = function() end,
+      error = function() end,
+      warn = function(msg)
+        warned[#warned + 1] = msg
+      end,
+    }
+    local function bytes(path)
+      local fd = assert(io.open(path, "rb"))
+      local text = fd:read("*a")
+      fd:close()
+      return text
+    end
+    local function put(path, text)
+      local fd = assert(io.open(path, "wb"))
+      fd:write(text)
+      fd:close()
+    end
+
+    -- two broken versions, one after the other: both survive
+    local path = store_at(nil)
+    put(path, "{ first")
+    frecency.record("🚀")
+    put(path, "{ second")
+    frecency.record("🚀")
+    eq(bytes(path .. ".corrupt"), "{ first", "broken: the first version is kept")
+    eq(bytes(path .. ".corrupt.2"), "{ second", "broken: and so is the second")
+    eq(vim.json.decode(bytes(path))["🚀"].count, 2, "broken: the usage of this session is saved")
+    eq(#warned, 2, "broken: each copy is told")
+    ok(warned[2]:find(path .. ".corrupt.2", 1, true) ~= nil, "broken: with the file that holds it")
+
+    -- an entry the loader drops would be gone with the next write
+    path = store_at(nil)
+    local partly = '{"🔥": "nonsense", "⭐": {"count": 3, "last": 0}}'
+    put(path, partly)
+    frecency.record("⭐")
+    eq(bytes(path .. ".corrupt"), partly, "broken: a store with a malformed entry is kept, too")
+    eq(vim.json.decode(bytes(path))["⭐"].count, 4, "broken: its good entries go on")
+
+    -- reset() replaces the file as well
+    path = store_at(nil)
+    put(path, "{ before the reset")
+    frecency.reset()
+    eq(bytes(path .. ".corrupt"), "{ before the reset", "reset: a broken store is kept")
+
+    -- no copy, no write; told once
+    local real_quarantine = package.loaded["lib.nvim.fs.quarantine"]
+    package.loaded["lib.nvim.fs.quarantine"] = function(p)
+      return p .. ".corrupt", false, "ENOSPC"
+    end
+    path = store_at(nil)
+    put(path, "{ no room for a copy")
+    warned = {}
+    frecency.record("🚀")
+    frecency.record("🚀")
+    eq(bytes(path), "{ no room for a copy", "broken: without a copy the file stays")
+    eq(#warned, 1, "broken: the refusal is told once")
+    eq(order_of(PICKS), "🚀✅🔥", "broken: the usage still counts in this session")
+
+    -- also beside entries of the file that are good
+    path = store_at(nil)
+    put(path, ('{"✅": 1, "🔥": {"count": 2, "last": %d}}'):format(os.time()))
+    for _ = 1, 3 do
+      frecency.record("🚀")
+    end
+    package.loaded["lib.nvim.fs.quarantine"] = real_quarantine
+    eq(order_of(PICKS), "🚀🔥✅", "broken: three uses in this session outrank two in the file")
+
+    -- a file that cannot be read is not a missing one
+    path = store_at(nil)
+    local good = '{"🔥": {"count": 9, "last": 1}}'
+    put(path, good)
+    warned = {}
+    -- the module takes its reader when it is loaded
+    local real_read = package.loaded["lib.nvim.fs.read"]
+    local real_module = package.loaded["emojis.overlay.frecency"]
+    package.loaded["lib.nvim.fs.read"] = function()
+      return nil, "open failed: Permission denied"
+    end
+    package.loaded["emojis.overlay.frecency"] = nil
+    local denied = require("emojis.overlay.frecency")
+    package.loaded["lib.nvim.fs.read"] = real_read
+    package.loaded["emojis.overlay.frecency"] = real_module
+    denied.set_path(path)
+    local recorded = pcall(function()
+      denied.record("🚀")
+      denied.record("🚀")
+    end)
+    package.loaded["emojis.util.notify"] = real_notify
+    ok(recorded, "unreadable: recording does not raise")
+    eq(bytes(path), good, "unreadable: the file stays as it is")
+    eq(#warned, 1, "unreadable: which is told once")
+  end
+
   frecency.set_path(suite_path)
   frecency.reset()
   vim.fn.delete(dir, "rf")
