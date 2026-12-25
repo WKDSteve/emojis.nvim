@@ -24,6 +24,7 @@ local M = {}
 ---@field col integer  0-based byte column
 ---@field line string  the line as it stood
 ---@field done boolean|nil  insert mode goes on already, there is nothing left to resume
+---@field waits_for integer|nil  the column to go on at once terminal mode is over
 
 ---Where the text goes on when a menu is opened from insert mode, nil in any
 ---other mode. The menu ends insert mode, and the cursor steps one character
@@ -108,17 +109,22 @@ local function type_at(origin, col)
   -- fzf-lua calls back while the terminal mode of its window is still on, and that
   -- ends the insert mode asked for here: ask once it is over
   if api.nvim_get_mode().mode == "t" then
+    origin.waits_for = col
     api.nvim_create_autocmd("ModeChanged", {
       group = api.nvim_create_augroup("emojis_insert_mode", { clear = true }),
       pattern = "t:*",
       once = true,
       desc = "emojis.nvim: back to insert mode after a terminal picker",
       callback = vim.schedule_wrap(function()
-        type_at(origin, col)
+        -- a glyph that was inserted meanwhile went on behind it already
+        if origin.waits_for then
+          type_at(origin, origin.waits_for)
+        end
       end),
     })
     return
   end
+  origin.waits_for = nil
   -- `startinsert` cannot stand behind the last character, only its `!` form does
   if col >= #api.nvim_get_current_line() then
     vim.cmd("startinsert!")
