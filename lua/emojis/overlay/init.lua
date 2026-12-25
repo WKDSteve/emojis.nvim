@@ -46,7 +46,7 @@ local function finish(call, glyph)
       return
     end
     call.place.release()
-    insert.resume(call.origin)
+    insert.resume(call.origin, call.place)
   end
 end
 
