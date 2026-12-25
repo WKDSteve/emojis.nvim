@@ -78,7 +78,7 @@
 ---@field hl_group    string   Highlight group used for the preview extmarks
 
 ---@alias Emojis.Config.Picker.Engine
----| '"auto"'      # Try telescope.nvim, then fzf-lua, then vim.ui.select
+---| '"auto"'      # The engine set in pickers.nvim, then telescope.nvim, fzf-lua, vim.ui.select
 ---| '"telescope"' # telescope.nvim only, falling back to vim.ui.select
 ---| '"fzf-lua"'   # fzf-lua only, falling back to vim.ui.select
 ---| '"select"'    # Always use vim.ui.select

@@ -187,6 +187,116 @@ return function(H)
     eq(line_of(buf), "a🚀b", "auto: ... and inserts through it")
   end)
 
+  -- -------------------------------------- "auto" follows the engine of pickers.nvim
+  if type(pick.auto) ~= "function" then
+    print('n/a  "auto" follows pickers.nvim: this lib.nvim has no pick.auto')
+  else
+    --- A provider as pickers.nvim is one: it has the engines of `installed` and `chosen` says which one is set.
+    ---@param chosen (fun(): any)|nil  nil: a pickers.nvim without `engine()`
+    ---@param installed string[]
+    ---@param fn fun(seen: { asked: integer, lists: table[] })
+    local function with_pickers(chosen, installed, fn)
+      local seen = { asked = 0, lists = {} }
+      pick.register("emojis-pickers", {
+        engine = chosen and function()
+          seen.asked = seen.asked + 1
+          return chosen()
+        end,
+        serves = function(name)
+          if vim.tbl_contains(installed, name) then
+            return true
+          end
+          return false, "not installed"
+        end,
+        list = function(opts)
+          seen.lists[#seen.lists + 1] = opts
+          return {
+            close = function() end,
+            is_closed = function()
+              return false
+            end,
+          }
+        end,
+      })
+      local fine, err = pcall(fn, seen)
+      pick.unregister("emojis-pickers")
+      assert(fine, err)
+    end
+    local function says(name)
+      return function()
+        return name
+      end
+    end
+    local ALL = { "telescope", "fzf-lua", "snacks", "native" }
+
+    for _, name in ipairs({ "snacks", "native", "fzf-lua", "telescope" }) do
+      with_pickers(says(name), ALL, function(seen)
+        use_engine("auto")
+        local buf = target()
+        picker.insert()
+        eq(seen.lists[1].engine, name, "auto, pickers.nvim on " .. name .. ": the list opens on it")
+        seen.lists[1].on_select(PICKS[2])
+        vim.wait(20)
+        eq(line_of(buf), "a🔥b", "auto on " .. name .. ": the glyph is inserted")
+      end)
+    end
+
+    for what, chosen in pairs({
+      ['pickers.nvim on "auto"'] = says(nil),
+      ["a pickers.nvim without engine()"] = false,
+      ["an engine() that raises"] = function()
+        error("no config", 0)
+      end,
+      ["a name lib.nvim.pick does not know"] = says("fzf"),
+      ["an engine that is not installed"] = says("snacks"),
+    }) do
+      with_pickers(chosen or nil, { "telescope", "fzf-lua" }, function(seen)
+        use_engine("auto")
+        target()
+        local said = H.notices(function()
+          picker.insert()
+        end)
+        eq(seen.lists[1].engine, "telescope", what .. ": telescope, as before")
+        eq(#said.warn + #said.error, 0, what .. ": not a word")
+      end)
+    end
+
+    with_pickers(says("snacks"), {}, function(seen)
+      use_engine("auto")
+      target()
+      eq(insert_with_select(1), 2, "auto, no engine there: vim.ui.select")
+      eq(#seen.lists, 0, "... and no list")
+    end)
+
+    -- an engine set in this plugin goes first: pickers.nvim is not even asked
+    local real_auto, autos = pick.auto, 0
+    pick.auto = function(...)
+      autos = autos + 1
+      return real_auto(...)
+    end
+    for _, engine in ipairs({ "telescope", "fzf-lua", "select" }) do
+      with_pickers(says("snacks"), ALL, function(seen)
+        use_engine(engine)
+        target()
+        insert_with_select(1)
+        eq(seen.asked, 0, engine .. " set here: engine() is not asked")
+        eq(autos, 0, engine .. " set here: pick.auto is not asked")
+        eq(seen.lists[1] and seen.lists[1].engine, engine ~= "select" and engine or nil, engine .. " set here: used")
+      end)
+    end
+    pick.auto = nil
+    with_pickers(says("snacks"), ALL, function(seen)
+      use_engine("auto")
+      target()
+      picker.insert()
+      eq(seen.lists[1].engine, "telescope", "a lib.nvim without pick.auto: the order of this plugin")
+      eq(seen.asked, 0, "... and nobody is asked")
+    end)
+    pick.auto = real_auto
+    eq(package.loaded["pickers"], nil, "pickers.nvim is not loaded for any of it")
+    eq(package.loaded["pickers.pick_provider"], nil, "... nor its provider")
+  end
+
   -- -------------------------------------------------- explicit engine misses
   -- `engine = "select"` must not reach an installed backend ...
   with_engines(BOTH, function(fake)

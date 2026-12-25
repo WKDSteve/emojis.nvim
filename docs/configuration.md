@@ -51,8 +51,8 @@ require("emojis").setup({
   },
 
   -- Insert picker engine: "auto" | "telescope" | "fzf-lua" | "select"
-  -- ("auto": telescope.nvim, then fzf-lua, then the ui.kit chooser or
-  -- vim.ui.select, whatever engine pickers.nvim is set to)
+  -- ("auto": the engine set in pickers.nvim, else telescope.nvim, then
+  -- fzf-lua, then the ui.kit chooser or vim.ui.select)
   picker = {
     engine = "auto",
     frecency = true,   -- order by recorded usage, offer glyphs used elsewhere

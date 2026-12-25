@@ -55,7 +55,19 @@ function M.check()
   local has_telescope = pcall(require, "telescope.pickers")
   local has_fzf_lua = pcall(require, "fzf-lua")
   local engine = cfg.picker.engine
-  if has_telescope then
+  -- "auto" follows the engine set in pickers.nvim, which may be none of the two above
+  local followed
+  local has_picker, picker = pcall(require, "emojis.picker")
+  if engine == "auto" and has_picker then
+    local first = picker.engines(engine)[1]
+    local serves = require("lib.nvim.pick").serves
+    if first ~= "telescope" and type(serves) == "function" and serves(first) then
+      followed = first
+    end
+  end
+  if followed then
+    vim.health.ok(("insert picker uses %s (picker.engine = auto, as set in pickers.nvim)"):format(followed))
+  elseif has_telescope then
     vim.health.ok("telescope.nvim found (picker.engine = " .. engine .. ")")
   elseif has_fzf_lua then
     vim.health.ok("fzf-lua found (picker.engine = " .. engine .. ")")
