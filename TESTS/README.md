@@ -79,10 +79,10 @@ never mutates the developer's real usage history under `stdpath("data")`.
 | `commands_dispatch_spec.lua` | The dispatch layer: validation refusals, the NO_SCOPE bypass, routing to picker/overlay/nav/search, range precedence, and completion at each position. |
 | `search_spec.lua` | `build_cmd()` glob/no_ignore flags; `apply_across_files()` confirm-gated cwd clear/replace against real files. |
 | `search_files_spec.lua` | cwd clear/replace: the listed file and no namesake, and every other byte kept (CRLF, BOM, final newline). |
-| `insert_mode_spec.lua` | Picker and overlay opened from insert mode, typed into a child Neovim: the emoji goes where the cursor was, and the mode goes on after a pick and after a cancel; from normal and visual mode, too. |
+| `insert_mode_spec.lua` | Picker and overlay opened from insert mode, typed into a child Neovim: the emoji goes where the cursor was, and the mode goes on after a pick and after a cancel, also when the line changed meanwhile; from normal and visual mode, too. |
 | `search_run_spec.lua` | `run()`/`finish()`: the guards before the spawn, the chunked line collector (both transports), the four result shapes, the ripgrep pattern. |
 | `picker_spec.lua` | Insert picker: engine selection falls back to `vim.ui.select`, with and without `ui.kit`. |
-| `picker_engine_spec.lua` | The engine matrix against the stand-in of `lib.nvim.pick`: which engine is asked for, what it is handed, explicit-engine misses, an engine that does not open, a place that is gone, a lib.nvim without `pick.serves` (all but that last one need a lib.nvim that has it). |
+| `picker_engine_spec.lua` | The engine matrix against the stand-in of `lib.nvim.pick`: which engine is asked for, what it is handed, explicit-engine misses, an engine that does not open, a place that is gone, a line that changed meanwhile, a buffer that is not modifiable, a lib.nvim without `pick.serves` (all but that last one need a lib.nvim that has it). |
 | `frecency_spec.lua` | The usage store: path, persistence, degraded files, decay arithmetic, `reset()`, and one pinned bug. |
 | `overlay_spec.lua` | Quick-insert overlay: grid/grid_keys/list modes, frecency reordering, config validation. |
 | `overlay_modes_spec.lua` | The overlay driven by its own keymaps: grid motion, hotkeys, the `/` filter, list mode, `entries()` limits and the two "nothing to show" paths. |

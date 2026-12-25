@@ -64,6 +64,46 @@ function M.place(after)
   return { win = win, buf = buf, release = hold(buf, { pos[1] - 1, col }) }
 end
 
+---Whether the current buffer takes a glyph at all, and a message when it does
+---not. Asked before a menu opens, so nobody searches a glyph for nothing.
+---@return boolean
+function M.can_insert()
+  if vim.bo.modifiable then
+    return true
+  end
+  notify.warn("the buffer is not modifiable, no glyph can be inserted")
+  return false
+end
+
+---@param why string
+---@param glyph string
+---@return false
+---@internal
+local function refused(why, glyph)
+  notify.warn(("%s, nothing inserted: %s"):format(why, glyph))
+  return false
+end
+
+---@type string
+local GONE = "the place the glyph was picked for is gone"
+---@type string
+local FIXED = "the buffer is not modifiable"
+
+---@param glyph string
+---@param place Emojis.Place
+---@param at integer[]|nil  what `place.release()` has said
+---@return boolean inserted
+---@internal
+local function put(glyph, place, at)
+  if not at or not pcall(api.nvim_buf_set_text, place.buf, at[1], at[2], at[1], at[2], { glyph }) then
+    return refused(at and FIXED or GONE, glyph)
+  end
+  if api.nvim_win_is_valid(place.win) and api.nvim_win_get_buf(place.win) == place.buf then
+    pcall(api.nvim_win_set_cursor, place.win, { at[1] + 1, at[2] + #glyph })
+  end
+  return true
+end
+
 ---Insert `glyph` at `place`, whatever window is current by now; the focus stays.
 ---When the place is gone or the buffer is not modifiable, nothing is inserted and
 ---a message names the glyph.
@@ -71,20 +111,7 @@ end
 ---@param place Emojis.Place
 ---@return boolean inserted
 function M.put_at(glyph, place)
-  local at = place.release()
-  if not at or not pcall(api.nvim_buf_set_text, place.buf, at[1], at[2], at[1], at[2], { glyph }) then
-    notify.warn(
-      ("%s, nothing inserted: %s"):format(
-        at and "the buffer is not modifiable" or "the place the glyph was picked for is gone",
-        glyph
-      )
-    )
-    return false
-  end
-  if api.nvim_win_is_valid(place.win) and api.nvim_win_get_buf(place.win) == place.buf then
-    pcall(api.nvim_win_set_cursor, place.win, { at[1] + 1, at[2] + #glyph })
-  end
-  return true
+  return put(glyph, place, place.release())
 end
 
 ---Whether the window, buffer and line of `origin` are the current ones.
@@ -134,6 +161,15 @@ local function type_at(origin, col)
   pcall(api.nvim_win_set_cursor, origin.win, { origin.row, col })
 end
 
+---Whether the end of insert mode has taken the indent of the line of `origin`: it
+---does when nothing was typed in it.
+---@param origin Emojis.InsertOrigin
+---@return boolean
+---@internal
+local function lost_indent(origin)
+  return origin.line:match("^%s+$") ~= nil and api.nvim_get_current_line() == ""
+end
+
 ---The menu opened from `origin` was cancelled: insert mode goes on where it was.
 ---No-op without an origin, or when the user is somewhere else by now.
 ---@param origin Emojis.InsertOrigin|nil
@@ -143,8 +179,7 @@ function M.resume(origin)
     return
   end
   origin.done = true
-  -- leaving insert mode takes the indent of a line nothing was typed in
-  if origin.line:match("^%s+$") and api.nvim_get_current_line() == "" then
+  if lost_indent(origin) then
     pcall(api.nvim_set_current_line, origin.line)
   end
   type_at(origin, math.min(origin.col, #api.nvim_get_current_line()))
@@ -159,7 +194,8 @@ function M.resume_on_return(origin)
     return
   end
   api.nvim_create_autocmd("WinEnter", {
-    group = api.nvim_create_augroup("emojis_insert_return", { clear = true }),
+    -- not cleared: another menu may still be open and have its own way back
+    group = api.nvim_create_augroup("emojis_insert_return", { clear = false }),
     desc = "emojis.nvim: back to insert mode after the picker",
     callback = function()
       if origin.done or not api.nvim_win_is_valid(origin.win) then
@@ -187,15 +223,18 @@ function M.at_cursor(glyph, origin, place)
   if type(glyph) ~= "string" or glyph == "" then
     return false
   end
-  if place and not (origin and is_back(origin)) then
-    if not M.put_at(glyph, place) then
+  if origin and not is_back(origin) then
+    origin = nil
+  end
+  local at = place and place.release()
+  -- the line may have changed while the menu was open: then the place knows the column, not the origin
+  local as_it_was = origin and (api.nvim_get_current_line() == origin.line or lost_indent(origin))
+  if place and not as_it_was and not (origin and at and at[1] + 1 == origin.row) then
+    if not put(glyph, place, at) then
       return false
     end
     require("emojis.overlay.frecency").record(glyph)
     return true
-  end
-  if place and not place.release() then
-    return M.put_at(glyph, place) -- the line is another one now: says so
   end
 
   local win = api.nvim_get_current_win()
@@ -209,12 +248,9 @@ function M.at_cursor(glyph, origin, place)
   if not api.nvim_buf_is_valid(buf) then
     return false
   end
-  if origin and not is_back(origin) then
-    origin = nil
-  end
   if origin then
     M.resume(origin)
-    col = origin.col
+    col = (at and not as_it_was) and at[2] or origin.col
   end
   local line = api.nvim_buf_get_lines(buf, row - 1, row, false)[1] or ""
   col = math.min(col, #line)
@@ -224,7 +260,7 @@ function M.at_cursor(glyph, origin, place)
   -- lines below is already pcall-wrapped for the same reason).
   local ok = pcall(api.nvim_buf_set_lines, buf, row - 1, row, false, { line:sub(1, col) .. glyph .. line:sub(col + 1) })
   if not ok then
-    return false
+    return refused(FIXED, glyph)
   end
   if origin then
     type_at(origin, col + #glyph)

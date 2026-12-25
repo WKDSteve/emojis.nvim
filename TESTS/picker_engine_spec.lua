@@ -258,5 +258,57 @@ return function(H)
     end)
   end
 
+  -- ------------------------------------- the line changes behind the list
+  with_engines(BOTH, function(fake)
+    use_engine("telescope")
+    local marks = vim.api.nvim_create_namespace("lib.nvim.buffer.hold")
+    local buf = target()
+    picker.insert()
+    vim.api.nvim_buf_set_text(buf, 0, 0, 0, 0, { "__" })
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+    fake:pick(PICKS[1])
+    eq(line_of(buf), "__a🚀b", "line changed: the glyph goes to the place it was asked for, not to its old column")
+
+    buf = target()
+    picker.insert()
+    vim.api.nvim_buf_set_lines(buf, 0, 1, false, { "another line" })
+    local said = H.notices(function()
+      fake:pick(PICKS[1])
+    end)
+    eq(line_of(buf), "another line", "line replaced: nothing is inserted")
+    eq(said.warn[1], "the place the glyph was picked for is gone, nothing inserted: 🚀", "line replaced: said")
+
+    buf = target()
+    picker.insert()
+    fake:cancel()
+    eq(#vim.api.nvim_buf_get_extmarks(buf, marks, 0, -1, {}), 0, "a cancel leaves no mark")
+  end)
+
+  -- -------------------------------------------------- not a buffer to write in
+  for _, engine in ipairs({ "telescope", "select" }) do
+    with_engines(BOTH, function(fake)
+      use_engine(engine)
+      vim.bo[target()].modifiable = false
+      local offered
+      local said = H.notices(function()
+        offered = insert_with_select(1)
+      end)
+      eq(#fake.calls, 0, engine .. ", not modifiable: no list")
+      eq(offered, nil, engine .. ", not modifiable: no menu")
+      eq(#said.warn, 1, engine .. ", not modifiable: said once")
+      eq(said.warn[1], "the buffer is not modifiable, no glyph can be inserted", engine .. ", not modifiable: said")
+    end)
+  end
+  with_engines(BOTH, function(fake)
+    use_engine("telescope")
+    local buf = target()
+    picker.insert()
+    vim.bo[buf].modifiable = false
+    local said = H.notices(function()
+      fake:pick(PICKS[1])
+    end)
+    eq(said.warn[1], "the buffer is not modifiable, nothing inserted: 🚀", "not modifiable by now: said")
+  end)
+
   config.setup({})
 end
