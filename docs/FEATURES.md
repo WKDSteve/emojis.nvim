@@ -123,9 +123,12 @@ The catalog (`lua/emojis/catalog.lua`) grew from 60 to 450+ glyphs, grouped
 developer-first: status and signals, traffic-light circles and squares,
 arrows (emoji and plain text such as `→ ⇒ ↳`), media/loop controls, time,
 dev tools, docs, review hands, then faces, symbols, nature, food, places.
-Each glyph carries English and German search terms (plus its section's, and
-the ASCII spelling of umlauts), which every engine matches and shows after a
-`·`. With `picker.frecency` (default on) the list is ordered by usage, and
+Each glyph carries English and German search terms, shown after a `·`, and,
+not shown, its section's and the ASCII spelling of umlauts. telescope matches
+all of them. fzf-lua matches the shown text only: `ampel` finds the two
+traffic lights that show the word, not the coloured circles of that section,
+and `gruen` is no more than these letters in this order, so type `grün`.
+With `picker.frecency` (default on) the list is ordered by usage, and
 uses from other commands count too: `toggle`/`add` (the state left in the
 buffer), `unicode name` and `unicode search` (a look, half a use) and
 `unicode search!` (an insertion). Glyphs used that way outside the catalog
