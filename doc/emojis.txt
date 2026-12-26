@@ -273,7 +273,7 @@ checkbox.order ~
 With no arguments, `:Emojis` is equivalent to `:Emojis clear %`.
 
 An explicit Vim range (`:'<,'>Emojis`, `:10,20Emojis`) overrides the `scope`
-keyword, except `cwd`: that scope searches the project, range or not.
+keyword (`cwd` too).
 
 `!` is the alternate form of an action: `:Emojis! toggle` cycles backward,
 `:Emojis! <action> cwd` also searches gitignored files (`--no-ignore`, for

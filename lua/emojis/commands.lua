@@ -171,7 +171,8 @@ local function execute(cmd_args)
     no_scope(cmd_args)
     return
   end
-  if scope == "cwd" then
+  -- A range wins over `cwd` as well: a marked block must never widen to the project.
+  if scope == "cwd" and (cmd_args.range or 0) == 0 then
     local extra_globs = {}
     for i = 3, #cmd_args.fargs do
       extra_globs[#extra_globs + 1] = cmd_args.fargs[i]

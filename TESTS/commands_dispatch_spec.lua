@@ -102,6 +102,25 @@ return function(H)
     end)
   end
 
+  -- A range wins over `cwd` too: it must never widen a marked block to the whole project.
+  do
+    recording(require("emojis.search"), "run", function(calls)
+      local buf = H.scratch()
+      vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "a 🚀", "b 🔥" })
+
+      vim.cmd("1,1Emojis clear cwd")
+      eq(#calls, 0, "range + cwd: no project-wide run")
+      eq(vim.api.nvim_buf_get_lines(buf, 0, -1, false)[1], "a ", "range + cwd: the range is cleared")
+      eq(vim.api.nvim_buf_get_lines(buf, 1, 2, false)[1], "b 🔥", "range + cwd: nothing outside it")
+
+      config.setup({ default_scope = "cwd" })
+      vim.cmd("2,2Emojis clear")
+      eq(#calls, 0, "range + default_scope cwd: no project-wide run")
+      eq(vim.api.nvim_buf_get_lines(buf, 1, 2, false)[1], "b ", "range + default_scope cwd: the range is cleared")
+      config.setup({})
+    end)
+  end
+
   -- --------------------------------------------------- scope -> buffer range
   do
     local buf = H.scratch()

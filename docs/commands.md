@@ -32,8 +32,7 @@ Without arguments: `:Emojis` -> `:Emojis clear %` (removes all emojis in the buf
 | `visual` | The last / current visual selection |
 | `cwd` | Project-wide via ripgrep (async; `list`/`count`/`clear`/`replace`) |
 
-An explicit Vim range (`:'<,'>Emojis`, `:10,20Emojis`) overrides the scope keyword,
-except `cwd`: that scope searches the project, range or not.
+An explicit Vim range (`:'<,'>Emojis`, `:10,20Emojis`) overrides the scope keyword (`cwd` too).
 
 Built via `lib.nvim.bindings.usercmd.composer`: one route per action, forwarding to
 the same dispatch function as before this migration (`emojis.commands`'
