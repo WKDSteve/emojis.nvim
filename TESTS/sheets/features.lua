@@ -80,6 +80,7 @@ return {
     surface = { "command:Emojis" },
     docs = "docs/commands.md",
   },
+  -- No sheet: one group label handed to which-key.
   {
     id = "emojis.which-key",
     title = "With keymaps.preset the <leader>e group carries its label in which-key",
