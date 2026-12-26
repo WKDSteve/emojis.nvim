@@ -58,10 +58,12 @@ The second argument is an interaction **mode**, not a scope. Omit it to use
 |---|---|
 | `grid` | 2D grid; `h`/`j`/`k`/`l` or arrows move, `<CR>` inserts (default) |
 | `grid_keys` | Same grid, plus a direct hotkey per cell — one keypress inserts |
-| `list` | One glyph per row with its shortcode, via the `lib.nvim` kit chooser |
+| `list` | One glyph per row with its shortcode, via the `ui.kit` chooser of ui.nvim |
 
 In the two grid modes `/` prompts for a filter (shortcode, or a pasted glyph).
-`<Esc>` or `q` closes without inserting.
+`<Esc>` closes without inserting, and so does `q` in `grid` mode. In
+`grid_keys` the cell hotkeys win: they include `h`, `j`, `k`, `l` and `q`, so
+move with the arrow keys there (and with 30 or more cells `/` is a hotkey too).
 
 ```
         ╭─ Emojis ─────────────────────╮
@@ -191,8 +193,8 @@ window.
 ## Project-wide clear/replace (`cwd` scope)
 
 `:Emojis clear cwd` / `:Emojis replace cwd` search the project asynchronously
-via ripgrep and ask for confirmation **before** every change (default:
-cancel). Recommended workflow:
+via ripgrep and ask for confirmation once, **before** anything is written
+(default: No). Recommended workflow:
 
 ```vim
 :Emojis list cwd         " dry run: check first what would be affected

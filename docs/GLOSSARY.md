@@ -47,6 +47,6 @@ more. How to use the commands is in [commands.md](commands.md).
 | Term | Meaning here | More |
 | --- | --- | --- |
 | **ripgrep** (`rg`) | Runs the `cwd` scope. It respects ignore files unless `search.no_ignore` is set or the command has a `!`. | [ripgrep](https://github.com/BurntSushi/ripgrep) |
-| **lib.nvim** | Shared base of the plugins of this family: command layer, notifications, file writes, progress. | [lib.nvim](https://github.com/WKDSteve/lib.nvim) |
+| **lib.nvim** | Shared base of the plugins of this family: command layer, notifications, keymaps, file writes, curl. | [lib.nvim](https://github.com/WKDSteve/lib.nvim) |
 | **ui.nvim** | Its `ui.kit` draws the overlay of `:Emojis overlay` and the emoji picker when no other picker takes over. | [ui.nvim](https://github.com/WKDSteve/ui.nvim) |
 | **testing.nvim** | Test runner of this family; runs the specs headless. | [testing.nvim](https://github.com/WKDSteve/testing.nvim) |

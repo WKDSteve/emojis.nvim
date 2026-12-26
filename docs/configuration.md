@@ -145,9 +145,11 @@ gives every glyph English and German terms, plus the terms of its section, so
 `ampel` finds the traffic-light circles, `pfeil` every arrow, `haken` the
 check marks. A German word with an umlaut is also indexed in its ASCII
 spelling (`gruen`, `weiss`), so a prompt without umlauts still finds it. A
-row's own terms are shown after a `·` (the section words and ASCII spellings
-are searched but not shown, to keep the list short); your own entries may add
-terms too, and an optional fourth field replaces what is shown:
+row's own terms are shown after a `·`; the section words and ASCII spellings
+are not shown, to keep the list short, and only the telescope engine searches
+them (fzf-lua and the `select` fallback match the shown text, so there they do
+not find a row). Your own entries may add terms too, and an optional fourth
+field replaces what is shown:
 
 ```lua
 picks = {
@@ -177,7 +179,7 @@ characters count (`→ ⇒ ↳ © •`). Nothing of this is stored.
 `:checkhealth emojis` says so when only one of `overlay.frecency` and
 `picker.frecency` is off: the usage is still recorded then.
 
-The overlay is drawn with [`lib.nvim`](https://github.com/WKDSteve/lib.nvim)'s
+The overlay is drawn with [ui.nvim](https://github.com/WKDSteve/ui.nvim)'s
 `ui.kit`, so `theme` accepts any kit theme argument — a preset name
 (`"minimal"`, `"rounded"`, `"solid"`, `"double"`, `"ascii"`) or an override
 table.

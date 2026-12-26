@@ -2,6 +2,7 @@
 
 ```
 plugin/emojis.lua          Load guard
+plugin/emojis_autodoc.lua  Builds the help tags of doc/ if they are missing
 lua/emojis/
   init.lua                 Public API, setup()
   @types.lua                LuaLS type definitions

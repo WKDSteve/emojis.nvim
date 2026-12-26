@@ -52,7 +52,7 @@ easy way to convince yourself you checked something you didn't.
 changes is *skipped*, not overwritten, during a `cwd` clear/replace — the
 summary reports it as "skipped". That's a safety feature, not a bug, but
 it means a `clear cwd` run right after editing a file (before saving)
-silently leaves that one file's emojis untouched while cleaning
+leaves that one file's emojis untouched while cleaning
 everything else. Save first, or re-run `clear cwd` after saving, if the
 open-but-unsaved file actually needs the pass too.
 
@@ -73,12 +73,11 @@ once. What actually works for "toggle several lines" is a Vim range:
 
 Naming the set (`status`, `checkbox`, `review`) instead of leaving it
 blank matters more here than on a single line — with no `set` argument,
-`toggle` uses `checkbox.default_set`; only when that is `""` does it search
-through `checkbox.order` and advance the *first*
-matching set's glyph on each line, which across a multi-line range can
-mean different lines get cycled through different sets if their glyphs
-overlap (they shouldn't, if you kept the defaults disjoint, but a custom
-overlapping set changes that).
+`toggle` uses `checkbox.default_set`; only when that is `""` does it take,
+on each line, the first glyph that belongs to *any* set and advance it, so
+across a multi-line range different lines can be cycled through different
+sets. For a glyph that two sets share, `checkbox.order` decides which set
+wins.
 
 ## Checkbox sets: keep them disjoint, or `default_set = ""` gets ambiguous
 
@@ -124,10 +123,10 @@ checking `ops.clear({ " 🚀 done" })` should expect `{ " done" }`, not
 `clear`/`replace` is about to touch before it happens. It's off by
 default because most `clear`/`replace` calls are on a scope you already
 know the contents of (the current line, a visual selection); the value
-shows up specifically on wider scopes (`%`, and especially before you've
-built confidence in `cwd`) where seeing the highlight land somewhere
-unexpected is a cheap last check before the buffer actually changes.
+shows up specifically on the wider scope `%`, where seeing the highlight
+land somewhere unexpected is a cheap last check before the buffer actually
+changes. It does not apply to `cwd`, which has its confirmation instead.
 Turning it on permanently costs nothing but a 150ms flash on every clear/
-replace — worth it if you use `%`/`cwd` scopes often, skippable if you
+replace — worth it if you use `%` often, skippable if you
 mostly work on `line`/`word`/`visual` where the scope is already visible
 on screen.
