@@ -25,8 +25,8 @@ require("emojis").setup({})
   will look correct in every test that happens not to include it.
 - **Operations are pure; the buffer layer is separate.** An action takes lines
   and returns lines, so it can be tested headlessly and without a buffer. Only
-  the thin layer above it reads or writes a buffer. That split is what makes the
-  test suite purely functional, and it is the design constraint most worth
+  the thin layer above it reads or writes a buffer. That split is what lets most
+  of the suite test plain lines, and it is the design constraint most worth
   keeping.
 - **Destructive actions confirm at `cwd` scope.** `clear` and `replace` over a
   whole project ask first, and say how many files they are about to touch.
@@ -38,7 +38,9 @@ require("emojis").setup({})
 
 | Path | Contains |
 | --- | --- |
-| `lua/emojis/core/` | The UTF-8 tokenizer and the pure operations (clear, count, list, replace, wrap) |
+| `lua/emojis/core/` | The UTF-8 tokenizer, the pure operations (clear, count, list, replace, wrap), checkbox cycling, scope and insert helpers |
+| `lua/emojis/actions.lua`, `search.lua` | The buffer handlers, and the ripgrep `cwd` scope |
+| `lua/emojis/picker.lua`, `nav.lua`, `unicode/` | The insert picker, `first`/`next`, the Unicode toolkit |
 | `lua/emojis/overlay/` | The quick-insert overlay and its grid/list renderings |
 | `lua/emojis/commands.lua` | The `:Emojis` route tree and dispatch |
 | `lua/emojis/bindings/` | Command registration and the opt-in keymap preset |
@@ -62,9 +64,9 @@ require("emojis").setup({})
 
 ## Tests
 
-`TESTS/` runs headless and needs no buffer; [`TESTS/README.md`](../TESTS/README.md)
+`TESTS/` runs headless; [`TESTS/README.md`](../TESTS/README.md)
 has the invocation. [GitHub Actions](../.github/workflows/ci.yml) runs it on
-every push and PR to `main`.
+pushes to `main` and `ci/**` and on pull requests.
 
 ## Workflow
 

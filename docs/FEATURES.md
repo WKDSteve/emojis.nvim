@@ -73,8 +73,8 @@ overwriting it.
 
 `clear`/`replace`/`list`/`count` accept `cwd` as a scope, searching the
 whole project asynchronously via ripgrep instead of just the open buffer.
-`clear cwd`/`replace cwd` ask for confirmation before every change
-(default: cancel) — `list cwd` first is the recommended dry run. Buffers
+`clear cwd`/`replace cwd` ask for confirmation once, before anything is
+written (default: No) — `list cwd` first is the recommended dry run. Buffers
 already open with unsaved changes are skipped, not overwritten, and
 counted as "skipped" in the summary. A file that fails mid-batch (deleted,
 made read-only, ... between the scan and the write) does not abort the
@@ -105,8 +105,9 @@ project. Defaulting the confirmation dialog to "cancel" means a stray
 `:Emojis insert` opens a fuzzy picker at the cursor over the full catalog
 (450+ entries, `opts.picks`), inserting the chosen glyph. Engine
 auto-detected (`picker.engine = "auto"`): telescope.nvim or fzf-lua if
-installed, else `vim.ui.select`. Every insertion — from here and from the
-overlay — is recorded for frecency-based overlay reordering.
+installed, else the `select` fallback (ui.nvim's `ui.kit` chooser when it is
+there, else `vim.ui.select`). Every insertion — from here and from the
+overlay — is recorded for frecency-based reordering.
 
 The glyph goes where the menu was opened, also when another window was entered
 before the pick. When that line is gone by then, nothing is inserted and a
@@ -119,8 +120,9 @@ developer-first: status and signals, traffic-light circles and squares,
 arrows (emoji and plain text such as `→ ⇒ ↳`), media/loop controls, time,
 dev tools, docs, review hands, then faces, symbols, nature, food, places.
 Each glyph carries English and German search terms (plus its section's, and
-the ASCII spelling of umlauts), which every engine matches and shows after a
-`·`. With `picker.frecency` (default on) the list is ordered by usage, and
+the ASCII spelling of umlauts). The glyph's own terms are shown after a `·`
+and matched by every engine; section terms and ASCII spellings are matched by
+telescope only. With `picker.frecency` (default on) the list is ordered by usage, and
 uses from other commands count too: `toggle`/`add` (the state left in the
 buffer), `unicode name` and `unicode search` (a look, half a use) and
 `unicode search!` (an insertion). Glyphs used that way outside the catalog
@@ -144,8 +146,10 @@ be opened and dismissed in a second or two — unlike `insert`, which
 searches the full catalog. `grid` mode: `h`/`j`/`k`/`l`/arrows move,
 `<CR>` inserts. `grid_keys`: same grid, plus a direct hotkey per cell —
 one keypress inserts. `list`: one glyph per row with its shortcode via
-the `lib.nvim` kit chooser. `<Esc>`/`q` closes without inserting. The
-mode argument overrides `opts.overlay.mode` for that one invocation.
+ui.nvim's `ui.kit` chooser. `<Esc>` closes without inserting, `q` too in
+`grid` mode (in `grid_keys` `h`/`j`/`k`/`l`/`q` are cell hotkeys; move with
+the arrows). The mode argument overrides `opts.overlay.mode` for that one
+invocation.
 
 ### Type-to-filter in the grid (2026-08-24)
 
@@ -311,8 +315,8 @@ use in headless scripts and tests without a real buffer.
 ## `:checkhealth emojis`
 
 Checks `lib.nvim` (required — the `:Emojis` command layer depends on it),
-ripgrep availability (for `cwd` scope), picker engine detection, and
-whether the Unicode name data is already cached or `curl` is available to
-fetch it.
+ui.nvim (for the overlay), ripgrep availability (for `cwd` scope), picker
+engine detection, which-key and cascade.nvim, and whether the Unicode name
+data is already cached or `curl` is available to fetch it.
 
 - **Module:** `lua/emojis/health.lua`

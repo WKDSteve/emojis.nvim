@@ -13,7 +13,7 @@ Only active when `keymaps.preset = true` is set (default `false`).
 
 | lhs | mode | action | desc |
 | --- | --- | --- | --- |
-| `<C-e>` | n, i | `emojis.insert` | Insert picker at cursor (telescope/fzf-lua if available, else vim.ui.select) |
+| `<C-e>` | n, i | `emojis.insert` | Insert picker at cursor (telescope/fzf-lua if available, else the `ui.kit` chooser or vim.ui.select) |
 | `<leader>ee` | n | `emojis.overlay` | Quick-insert overlay (frecency-ordered grid) |
 | `<leader>et` | n, x | `emojis.toggle` | Toggle emoji checkbox (cursor line, visual range, or the next `N` lines with a count) |
 | `<leader>ec` | n | `emojis.count` | Count emojis in buffer |
@@ -34,7 +34,7 @@ helpers in `util/lib.lua`.
 
 | name | args | range | desc |
 | --- | --- | --- | --- |
-| `:Emojis[!]` | `[action] [scope\|count\|mode\|set\|sub]` | yes | clear / replace / unreplace / wrap / list / count / insert / first / next an emoji scope, or a Unicode name/search/table/digraphs lookup (see `doc/emojis.txt`) |
+| `:Emojis[!]` | `[action] [scope\|count\|mode\|set\|sub]` | yes | clear / replace / unreplace / wrap / list / count / insert / overlay / toggle / first / next an emoji scope, or a Unicode name/search/table/digraphs lookup (see `doc/emojis.txt`) |
 
 `:Emojis next [count]` jumps that many emoji forward, wrapping past the last
 one. It is a positional, not a command count: `:3Emojis next` would be an
@@ -44,8 +44,8 @@ unmoved) rather than silently treated as one step — and is capped at 1000,
 reported when the cap applies, so a mistyped huge count cannot spin the
 editor unresponsive.
 
-**The `!` variant** means "the alternate form of this action". The two it
-applies to are disjoint, so one bang carries both without ambiguity:
+**The `!` variant** means "the alternate form of this action". The three it
+applies to are disjoint, so one bang carries them without ambiguity:
 
 - `:Emojis! toggle` steps the checkbox **backward**. `checkbox.toggle` always
   took a direction, but only the Lua API could reach the backward one.

@@ -76,7 +76,7 @@ each page answers.
 - [How it's used day to day](docs/WORKFLOW.md) — how the commands combine in practice, not just what each one does.
 - [Lua API](docs/api.md) — the public API and the pure operations, for scripts and tests.
 - [Architecture](docs/architecture.md) — module layout and design notes.
-- [Test suite](TESTS/README.md) — the headless, purely functional suite.
+- [Test suite](TESTS/README.md) — the headless suite.
 - [Contributing](docs/CONTRIBUTING.md) — ground rules, project layout, and how to add an action.
 - [Glossary](docs/GLOSSARY.md) — the words this plugin uses, with references.
 - [Feedback](https://github.com/WKDSteve/emojis.nvim/issues)
