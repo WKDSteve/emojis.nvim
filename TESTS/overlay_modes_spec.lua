@@ -166,6 +166,27 @@ return function(H)
     eq(after(buf, "h"), "🚀", "grid_keys: h is the 6th cell's hotkey, not a motion")
   end
 
+  -- A 30th cell takes no hotkey from the filter: "/" still asks for a query.
+  do
+    local many = {}
+    for i = 1, 31 do
+      many[i] = { PICKS[(i - 1) % #PICKS + 1][1], "pick" .. i }
+    end
+    configure({ picks = many, limit = 31, columns = 8 })
+    local kit = require("ui.kit")
+    local real_input = kit.input
+    local asked = false
+    kit.input = function()
+      asked = true
+    end
+    open_over("grid_keys")
+    feed("/")
+    kit.input = real_input
+    ok(asked, "grid_keys with 31 cells: / opens the filter")
+    overlay.close()
+    configure()
+  end
+
   -- ---------------------------------------------------------- the / filter
   do
     local kit = require("ui.kit")

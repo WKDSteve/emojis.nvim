@@ -544,7 +544,7 @@ In the two grid modes `/` prompts for a filter (shortcode, or a pasted
 glyph); an empty query shows the full set again. `<Esc>` closes without
 inserting, and so does `q` in `grid` mode. In `grid_keys` the cell hotkeys
 win: they include `h`, `j`, `k`, `l` and `q`, so move with the arrow keys
-there (with 30 or more cells `/` is a hotkey too).
+there. A 30th and later cell has no hotkey, so `/` always filters.
 
 Every insertion — from the overlay and the `insert` picker — is recorded
 to `stdpath("data")/emojis.nvim/frecency.json` and reorders

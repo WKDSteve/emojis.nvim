@@ -81,7 +81,7 @@ local HOTKEYS = {
   "m",
   ",",
   ".",
-  "/",
+  -- "/" is not in this list: it opens the filter in every grid, also one with 30 cells and more
 }
 
 ---@type table<string, boolean>  Modes accepted by `open`.

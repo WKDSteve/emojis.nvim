@@ -165,11 +165,12 @@ capped below one real use, so a file's own status marks come first.
 be opened and dismissed in a second or two — unlike `insert`, which
 searches the full catalog. `grid` mode: `h`/`j`/`k`/`l`/arrows move,
 `<CR>` inserts. `grid_keys`: same grid, plus a direct hotkey per cell —
-one keypress inserts. `list`: one glyph per row with its shortcode via
-ui.nvim's `ui.kit` chooser. `<Esc>` closes without inserting, `q` too in
-`grid` mode (in `grid_keys` `h`/`j`/`k`/`l`/`q` are cell hotkeys; move with
-the arrows). The mode argument overrides `opts.overlay.mode` for that one
-invocation.
+one keypress inserts. The hotkeys, in cell order, are
+`asdfghjkl;qwertyuiopzxcvbnm,.` (29 cells; a later cell has none). `list`: one
+glyph per row with its shortcode via ui.nvim's `ui.kit` chooser. `<Esc>` closes
+without inserting, `q` too in `grid` mode (in `grid_keys` `h`/`j`/`k`/`l` from 6
+to 9 cells on and `q` from 11 cells on are cell hotkeys; move with the arrows).
+The mode argument overrides `opts.overlay.mode` for that one invocation.
 
 ### Type-to-filter in the grid (2026-08-24)
 
@@ -181,8 +182,8 @@ the flag/option audit's entry — `list` mode has had filtering via
 finding one glyph in a full grid meant scanning it by eye.
 
 A prompt behind `/` rather than a live input line: the grid is a
-fixed-layout hotkey surface — in `grid_keys` every printable key is already
-an insert action — so an input line would make it a different widget. `/` is
+fixed-layout hotkey surface — in `grid_keys` the printable keys are
+insert actions — so an input line would make it a different widget. `/` is
 the obvious key for "narrow this" and is not a hotkey.
 
 Filtering re-opens the float rather than patching the buffer in place: the
