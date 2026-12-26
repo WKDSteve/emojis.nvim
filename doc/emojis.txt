@@ -43,7 +43,8 @@ via `lib.nvim.bindings.usercmd.composer`.
     float (no overlay without it)
   - curl — only to download the Unicode name data once, see |emojis-unicode|
   - telescope.nvim or fzf-lua — optional; live-search picker for `:Emojis
-    insert` (`picker.engine = "auto"`), falls back to `vim.ui.select`
+    insert` (`picker.engine = "auto"`), falls back to the `ui.kit` chooser or
+    `vim.ui.select`
   - lib.nvim (WKDSteve/lib.nvim) — required; the `:Emojis` command is
     registered via `lib.nvim.bindings.usercmd.composer`, with no fallback
     (`notify`/`map` specifically still degrade to a native fallback if
@@ -210,9 +211,9 @@ preview.hl_group ~
 
 picker.engine ~
   Insert-picker engine: `"auto"` tries telescope.nvim then fzf-lua (both
-  optional), falling back to `vim.ui.select`; `"telescope"`/`"fzf-lua"` force
-  one (still falling back if not installed); `"select"` always uses
-  `vim.ui.select`. Default: `"auto"`.
+  optional), falling back to `select`; `"telescope"`/`"fzf-lua"` force one
+  (still falling back if not installed); `"select"` uses ui.nvim's `ui.kit`
+  chooser when it is there, else `vim.ui.select`. Default: `"auto"`.
 
 overlay.mode ~
   Default interaction mode for `:Emojis overlay`: `"grid"` (hjkl/arrows +
@@ -301,10 +302,12 @@ count ~
 
 insert ~
   Open a picker (telescope.nvim/fzf-lua if available per `picker.engine`,
-  else `vim.ui.select`) and insert the chosen emoji at the cursor. The prompt
-  matches the label and the search terms (English and German, e.g. `ampel`,
-  `pfeil`); with `picker.frecency` the most-used glyphs come first. The
-  `scope` argument is ignored for this action.
+  else the `ui.kit` chooser or `vim.ui.select`) and insert the chosen emoji at
+  the cursor. The prompt matches the label and the glyph's search terms
+  (English and German, e.g. `ampel`, `pfeil`); section words and ASCII
+  spellings of umlauts are matched by telescope only. With `picker.frecency`
+  the most-used glyphs come first. The `scope` argument is ignored for this
+  action.
 
 first ~
   Move the cursor to the first emoji in the buffer. The `scope` argument is
@@ -350,8 +353,8 @@ cwd     All files under the working directory, searched asynchronously with
         ripgrep, for `list`, `count`, `clear` and `replace`. `list` puts the
         matching lines into the quickfix list and `count` reports the number
         of emojis; `clear`/`replace` collect the same
-        matches, then ask for confirmation (default: cancel) before mutating
-        every matched file. Run `:Emojis list cwd`
+        matches, then ask for confirmation once (default: No), before
+        anything is written. Run `:Emojis list cwd`
         first as a dry-run preview. Buffers with unsaved changes are skipped
         rather than clobbered. Arguments after `cwd` are passed to ripgrep as
         extra `--glob` filters, e.g. `:Emojis count cwd *.md`.
@@ -469,7 +472,8 @@ Full cheatsheet of every keymap, user command, and autocommand: see
 registered; the preset keymaps (`<C-e>`, `<leader>ee`, `<leader>et`,
 `<leader>ec`, `<leader>el`) require |emojis-config| `keymaps.preset = true`
 and are labelled under the `<leader>e` group in which-key if it is installed
-(optional, no hard dependency). emojis.nvim defines no autocommands.
+(optional, no hard dependency). setup() registers no autocommands; only a
+picker opened from insert mode uses temporary ones to get back there.
 
   <C-e>          n, i    Insert picker at the cursor
   <leader>ee     n       Quick-insert overlay
@@ -481,6 +485,7 @@ and are labelled under the `<leader>e` group in which-key if it is installed
 11. ARCHITECTURE                                         *emojis-architecture*
 
   plugin/emojis.lua          Load guard
+  plugin/emojis_autodoc.lua  Builds the help tags of doc/ if they are missing
   lua/emojis/
     init.lua                 Public API, setup()
     @types.lua               LuaLS type definitions
@@ -530,11 +535,14 @@ The second argument is an interaction mode, not a scope. Omit it to use
 
   grid          2D grid; hjkl/arrows move, <CR> inserts (default)
   grid_keys     Same grid, plus a direct hotkey per cell (one keypress inserts)
-  list          One glyph per row with its shortcode, via lib.nvim's kit chooser
+  list          One glyph per row with its shortcode, via ui.nvim's `ui.kit`
+                chooser
 
 In the two grid modes `/` prompts for a filter (shortcode, or a pasted
-glyph); an empty query shows the full set again. `<Esc>` or `q` closes
-without inserting.
+glyph); an empty query shows the full set again. `<Esc>` closes without
+inserting, and so does `q` in `grid` mode. In `grid_keys` the cell hotkeys
+win: they include `h`, `j`, `k`, `l` and `q`, so move with the arrow keys
+there (with 30 or more cells `/` is a hotkey too).
 
 Every insertion — from the overlay and the `insert` picker — is recorded
 to `stdpath("data")/emojis.nvim/frecency.json` and reorders
