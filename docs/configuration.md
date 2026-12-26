@@ -33,6 +33,8 @@ require("emojis").setup({
   -- Opt-in preset keymaps (see "Recommended Keymaps" in docs/keymaps.md)
   keymaps = {
     preset = false,
+    -- With preset = true each key can be overridden by action name (a key or
+    -- a list of keys) or dropped (false): insert, overlay, toggle, count, list
   },
 
   -- Marker for the `wrap` action
@@ -49,8 +51,8 @@ require("emojis").setup({
   },
 
   -- Insert picker engine: "auto" | "telescope" | "fzf-lua" | "select"
-  -- ("auto": telescope.nvim, then fzf-lua, then vim.ui.select, whatever
-  -- engine pickers.nvim is set to)
+  -- ("auto": telescope.nvim, then fzf-lua, then the ui.kit chooser or
+  -- vim.ui.select, whatever engine pickers.nvim is set to)
   picker = {
     engine = "auto",
     frecency = true,   -- order by recorded usage, offer glyphs used elsewhere

@@ -14,6 +14,15 @@ the keymap spec in `lua/emojis/bindings/keymaps.lua`). Full overview:
 | `<leader>ec` | n | Count emojis in the buffer |
 | `<leader>el` | n | Emojis in the buffer -> quickfix |
 
+With `preset = true` one key can be moved or dropped by its action name
+(`insert`, `overlay`, `toggle`, `count`, `list`):
+
+```lua
+require("emojis").setup({
+  keymaps = { preset = true, insert = "<C-y>", count = false },
+})
+```
+
 Alternatively, set your own keymaps on `:Emojis`:
 
 ```lua

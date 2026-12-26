@@ -88,7 +88,7 @@ vim-plug: >vim
     command       = "Emojis",   -- user-command name
 
     picks = {                    -- insert-picker entries: { glyph, label }
-      { "✅", "check" }, { "⚠️", "warning" }, --[[ … ]]
+      { "✅", "white_check_mark" }, { "⚠️", "warning" }, --[[ … ]]
     },
 
     names = {                    -- codepoint -> :name: for replace
@@ -192,6 +192,10 @@ keymaps.preset ~
   `<leader>et`, `<leader>ec`, `<leader>el`) and labels the `<leader>e` group
   in which-key if installed. Default: `false`. See |emojis-bindings|.
 
+keymaps.insert, .overlay, .toggle, .count, .list ~
+  Override one preset key by action name: a key (or a list of keys) moves it,
+  `false` drops it. Only applied while `keymaps.preset` is `true`.
+
 wrap.prefix, wrap.suffix ~
   Text inserted before/after each emoji by the `wrap` action. Default:
   `"[["`/`"]]"`.
@@ -268,8 +272,8 @@ checkbox.order ~
 
 With no arguments, `:Emojis` is equivalent to `:Emojis clear %`.
 
-An explicit Vim range (`:'<,'>Emojis`, `:10,20Emojis`) always overrides the
-`scope` keyword.
+An explicit Vim range (`:'<,'>Emojis`, `:10,20Emojis`) overrides the `scope`
+keyword, except `cwd`: that scope searches the project, range or not.
 
 `!` is the alternate form of an action: `:Emojis! toggle` cycles backward,
 `:Emojis! <action> cwd` also searches gitignored files (`--no-ignore`, for
@@ -465,6 +469,7 @@ Checks:
   - plugin loaded (guard flag set)
   - which-key found (optional; labels the preset's `<leader>e` group)
   - `keymaps.preset` enabled or not
+  - declared external tools (`rg`, `curl`, via `lib.nvim.deps`)
 
 ==============================================================================
 10. BINDINGS                                             *emojis-bindings*
@@ -603,7 +608,8 @@ name ~
 
 search[!] ~
   Find characters by name substring (case-insensitive), or by an exact
-  `U+xxxx`/`0xNNNN`/decimal value. Results open in |vim.ui.select()|;
+  `U+xxxx`/`0xNNNN`/decimal value. A name search returns at most 200
+  matches. Results open in |vim.ui.select()|;
   picking one reports it. With `!`, picking one inserts the glyph at the
   cursor instead.
 

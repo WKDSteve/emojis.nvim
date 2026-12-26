@@ -14,7 +14,7 @@ buffer). Actions: `clear`, `replace`, `unreplace`, `wrap`, `list`,
 `count`, `insert`, `overlay`, `toggle`, `first`, `next`, `unicode`. Scopes: `%`
 (buffer, default), `line`, `word`, `visual`, `cwd` (project-wide via
 ripgrep). An explicit Vim range (`:'<,'>Emojis`, `:10,20Emojis`) overrides
-the scope keyword. Built via `lib.nvim.bindings.usercmd.composer` — one route per
+the scope keyword, except `cwd`, which searches the project either way. Built via `lib.nvim.bindings.usercmd.composer` — one route per
 action, forwarding to `emojis.commands`'s `execute()`.
 
 - **Module:** `lua/emojis/commands.lua` (`M.execute`),
@@ -177,9 +177,9 @@ The mode argument overrides `opts.overlay.mode` for that one invocation.
 `/` in either grid mode prompts for a filter and re-renders with only the
 matching emojis; an empty query widens back to the full set. It matches the
 shortcode, and the glyph itself, so pasting an emoji narrows to it. Closes
-the flag/option audit's entry — `list` mode has had filtering via
-`kit.chooser` from the start, and the grid had no way to narrow at all, so
-finding one glyph in a full grid meant scanning it by eye.
+the flag/option audit's entry — the grid had no way to narrow at all, so
+finding one glyph in a full grid meant scanning it by eye. (`list` mode, the
+`ui.kit` chooser, has no filter of its own.)
 
 A prompt behind `/` rather than a live input line: the grid is a
 fixed-layout hotkey surface — in `grid_keys` the printable keys are

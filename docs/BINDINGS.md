@@ -3,8 +3,8 @@
 Every keymap, user command, and autocommand `emojis.nvim` defines. Kept in
 sync with `lua/emojis/bindings/`.
 
-Every mapping binds directly onto the public API (`require("emojis").<fn>`)
-— there is no `<Plug>` indirection. which-key (if installed) only labels the
+The mappings bind onto the public API (`require("emojis").<fn>`; `<leader>el`
+calls the internal `actions.list`) — there is no `<Plug>` indirection. which-key (if installed) only labels the
 `<leader>e` prefix as a group; it does not register the individual keys.
 
 ## Preset Keymaps
@@ -17,13 +17,27 @@ Only active when `keymaps.preset = true` is set (default `false`).
 | `<leader>ee` | n | `emojis.overlay` | Quick-insert overlay (frecency-ordered grid) |
 | `<leader>et` | n, x | `emojis.toggle` | Toggle emoji checkbox (cursor line, visual range, or the next `N` lines with a count) |
 | `<leader>ec` | n | `emojis.count` | Count emojis in buffer |
-| `<leader>el` | n | `emojis.list` (via `actions.list`) | List emojis in buffer -> quickfix |
+| `<leader>el` | n | `actions.list` | List emojis in buffer -> quickfix |
 
 **`<leader>et` takes a count**, and it widens the *scope* rather than
 repeating the toggle: `3<leader>et` ticks the cursor line and the two below
 it, not the cursor line three times (which would be a no-op for every even
 count). This has always been the behaviour — it was documented only in a code
 comment, which is what the count audit flagged.
+
+## Overlay float
+
+Buffer-local, only inside the window of `:Emojis overlay` (normal mode).
+
+| lhs | layout | action |
+| --- | --- | --- |
+| `h` `j` `k` `l`, arrows | `grid`, `grid_keys` | Move the selection |
+| `<CR>` | all | Insert the selected glyph |
+| `<Esc>`, `q` | all | Close without inserting |
+| `/` | `grid`, `grid_keys` | Filter the grid |
+| `a s d f g h j k l ; q w e r t y u i o p z x c v b n m , .` | `grid_keys` | Insert the cell's glyph; a cell hotkey wins over the movement keys and `q` |
+
+The `list` layout is the `ui.kit` chooser; it moves with `j`/`k` and the arrows.
 
 ## User Commands
 

@@ -21,8 +21,8 @@ under time pressure costs a few seconds each time it happens:
 `grid_keys` mode is the fastest overlay variant once you've memorized the
 layout: one keypress inserts, no `<CR>` needed. Switch to it
 (`overlay.mode = "grid_keys"`) only after the grid's layout has become
-familiar — it trades discoverability (no visible cue which key does what
-beyond the grid position) for raw speed.
+familiar — every cell shows its hotkey, but those keys take over `h`/`j`/`k`/`l`
+and `q`, so you move with the arrows and close with `<Esc>`.
 
 Frecency reordering (`overlay.frecency`, on by default) means the grid's
 layout *will* drift over the first few weeks of use to match your actual
