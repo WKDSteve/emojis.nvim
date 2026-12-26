@@ -63,7 +63,7 @@ The second argument is an interaction **mode**, not a scope. Omit it to use
 In the two grid modes `/` prompts for a filter (shortcode, or a pasted glyph).
 `<Esc>` closes without inserting, and so does `q` in `grid` mode. In
 `grid_keys` the cell hotkeys win: they include `h`, `j`, `k`, `l` and `q`, so
-move with the arrow keys there (and with 30 or more cells `/` is a hotkey too).
+move with the arrow keys there (a 30th and later cell has no hotkey, so `/` always filters).
 
 ```
         ╭─ Emojis ─────────────────────╮

@@ -328,8 +328,8 @@ local function bind(show_keys)
   -- meant scanning it by eye.
   --
   -- A prompt behind `/` rather than a live input line: the grid is a
-  -- fixed-layout hotkey surface (in `grid_keys` every printable key is
-  -- already an insert action), so it has no room for one without becoming a
+  -- fixed-layout hotkey surface (in `grid_keys` the printable keys are
+  -- insert actions), so it has no room for one without becoming a
   -- different widget. `/` is the obvious key for "narrow this" and is not a
   -- hotkey.
   nmap("/", function()
