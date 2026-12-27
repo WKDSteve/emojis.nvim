@@ -153,8 +153,11 @@ local function match_base(s, i)
   return nil
 end
 
+-- Tag characters U+E0000-E007F: the invisible letters of a tag sequence, such as the flag of Scotland.
+local TAG_ANCHORED = "^" .. range_pattern(0xE0000, 0xE007F)
+
 ---Match one "unit": a base emoji plus an optional trailing skin-tone
----modifier and/or VS16 (skin-tone never applies to Regional Indicators).
+---modifier, VS16 and/or tag characters (skin-tone never applies to Regional Indicators).
 ---@param s string
 ---@param i integer
 ---@return integer|nil end_byte, boolean is_regional
@@ -171,6 +174,9 @@ local function match_unit(s, i)
   end
   if s:sub(b + 1, b + 3) == VS16 then
     b = b + 3
+  end
+  while s:find(TAG_ANCHORED, b + 1) do
+    b = b + 4
   end
 
   return b, is_regional
