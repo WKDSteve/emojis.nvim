@@ -149,6 +149,10 @@ function M.apply_across_files(action, match_lines, confirm_fn)
       -- only stop the rest of the batch from ever being attempted.
       local ok, err = pcall(function()
         local lines = bufnr and api.nvim_buf_get_lines(bufnr, 0, -1, false) or read_lines(path)
+        -- ripgrep reports what stands before the first NUL of a binary file; the bytes behind it are no text
+        for li = 1, bufnr and 0 or #lines do
+          assert(not lines[li]:find("\0", 1, true), "binary file (NUL byte), left as it is")
+        end
 
         local new_lines, n = ops.apply(action, lines, cfg)
 

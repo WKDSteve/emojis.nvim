@@ -204,7 +204,8 @@ via ripgrep and ask for confirmation once, **before** anything is written
 Buffers that are already open with unsaved changes are skipped (not
 overwritten) and counted as "skipped" in the summary. A file that fails
 mid-batch (removed, made read-only, ... after the scan) is reported on its
-own, counted as "failed", and does not stop the rest of the batch.
+own, counted as "failed", and does not stop the rest of the batch. So is a
+binary file (one with a NUL byte), which is never rewritten.
 
 `list cwd` puts the matching lines into the quickfix list; `count cwd` reports
 the number of emojis on them.
