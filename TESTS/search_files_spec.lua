@@ -1,7 +1,7 @@
 -- TESTS/search_files_spec.lua — which file cwd clear/replace changes, and which bytes of it.
 
 return function(H)
-  local eq = H.eq
+  local eq, ok = H.eq, H.ok
   local search = require("emojis.search")
   require("emojis.config").setup({})
 
@@ -113,6 +113,20 @@ return function(H)
       clear(path)
       eq(bytes_of(path), "a 🚀 b\n", "files: a write-protected file is not replaced")
     end
+  end
+
+  -- ripgrep reports what stands before the first NUL of a binary file; such a file is never rewritten
+  do
+    local bytes = "a 🚀 b\nraw \239\184\143\0 🚀 data"
+    local path = put("blob.bin", bytes)
+    local said = H.notices(function()
+      search.apply_across_files("clear", { path .. ":1:x" }, function()
+        return 1
+      end)
+    end)
+    eq(bytes_of(path), bytes, "files: a binary file keeps every byte")
+    ok(said.warn[1] and said.warn[1]:find("binary", 1, true), "files: and is named")
+    ok(said.info[#said.info]:find("1 failed", 1, true), "files: and counted")
   end
 
   vim.fn.delete(dir, "rf")

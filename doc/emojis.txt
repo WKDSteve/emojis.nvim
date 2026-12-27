@@ -364,8 +364,9 @@ cwd     All files under the working directory, searched asynchronously with
         matches, then ask for confirmation once (default: No), before
         anything is written. Run `:Emojis list cwd`
         first as a dry-run preview. Buffers with unsaved changes are skipped
-        rather than clobbered. Arguments after `cwd` are passed to ripgrep as
-        extra `--glob` filters, e.g. `:Emojis count cwd *.md`.
+        rather than clobbered, and a binary file (one with a NUL byte) is left
+        as it is. Arguments after `cwd` are passed to ripgrep as extra `--glob`
+        filters, e.g. `:Emojis count cwd *.md`.
 
 ==============================================================================
 6. SPACE-COLLAPSE BEHAVIOUR                              *emojis-clear-spaces*
