@@ -165,6 +165,15 @@ return function(H)
     eq(n, 1, "clear: ... and does not add to the count")
   end
 
+  -- clear: the selector of a keycap (1️⃣) is not a stray one, without it the digit and the frame fall apart
+  do
+    for _, base in ipairs({ "1", "#", "*" }) do
+      local keycap = base .. "\u{FE0F}\u{20E3}"
+      local out = ops.clear({ "a " .. keycap .. " b 🚀" })
+      eq(out[1], "a " .. keycap .. " b ", "clear: keycap " .. base .. " stays whole")
+    end
+  end
+
   -- clear: multiple lines are handled independently, and the total is the sum
   do
     local out, n = ops.clear({ "a 🚀 b", "plain", "c 🔥 d" })
