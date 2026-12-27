@@ -174,6 +174,18 @@ return function(H)
     end
   end
 
+  -- a tag sequence (the flags of England, Scotland, Wales) is one emoji, the invisible tags included
+  do
+    local flag = "\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}"
+    local out, n = ops.clear({ "a " .. flag .. " b" })
+    eq(out[1], "a b", "clear: no tag stays behind")
+    eq(n, 1, "clear: a tag sequence counts once")
+    eq(ops.wrap({ flag }, "<", ">")[1], "<" .. flag .. ">", "wrap: the flag is not split")
+    local named = ops.replace({ flag }, {})
+    eq(named[1], ":U+1F3F4+E0067+E0062+E0073+E0063+E0074+E007F:", "replace: one placeholder")
+    eq(ops.unreplace(named, {})[1], flag, "unreplace: the flag comes back")
+  end
+
   -- clear: multiple lines are handled independently, and the total is the sum
   do
     local out, n = ops.clear({ "a 🚀 b", "plain", "c 🔥 d" })
