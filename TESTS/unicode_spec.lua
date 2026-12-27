@@ -82,6 +82,20 @@ return function(H)
     ok(not called, "info: curated hit never calls data_mod.ensure")
   end
 
+  -- name_at_cursor: a selector or an accent earlier in the line does not shift the character read
+  do
+    for _, prefix in ipairs({ "\u{26A0}\u{FE0F} ", "e\u{0301}e\u{0301} " }) do
+      local buf = H.scratch()
+      vim.api.nvim_buf_set_lines(buf, 0, -1, false, { prefix .. "\u{2705} tail" })
+      vim.api.nvim_win_set_cursor(0, { 1, #prefix })
+      local said = H.notices(function()
+        unicode.name_at_cursor("z", "hex")
+      end)
+      eq(vim.fn.getreg("z"), "U+2705", "name_at_cursor: the character under the cursor, not a neighbour")
+      ok(said.info[1]:find("WHITE CHECK MARK", 1, true), "name_at_cursor: and its name")
+    end
+  end
+
   -- ---------------------------------------------------------- name_at_cursor
   with_stub_data(function()
     return FIXED_DATA

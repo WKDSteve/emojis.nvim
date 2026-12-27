@@ -19,23 +19,16 @@ local digraphs_mod = require("emojis.unicode.digraphs")
 
 local M = {}
 
----The character at the cursor, as a single Unicode character (not byte) --
----`vim.fn.charidx`/`strcharpart` do the UTF-8-aware slicing, so this never
----needs its own byte-boundary math.
+---The codepoint that starts at the cursor, nil past the end of the line. Read
+---at the cursor's byte: `charidx` leaves composing characters (U+FE0F, accents)
+---out of its count and `strcharpart` counts them, so an index from one handed
+---to the other read a neighbour.
 ---@return string|nil
 ---@internal
 local function char_under_cursor()
   local line = vim.api.nvim_get_current_line()
   local col = vim.api.nvim_win_get_cursor(0)[2] -- 0-based byte col
-  local charidx = vim.fn.charidx(line, col)
-  if charidx < 0 then
-    return nil
-  end
-  local ch = vim.fn.strcharpart(line, charidx, 1)
-  if ch == "" then
-    return nil
-  end
-  return ch
+  return line:match("^[^\128-\191][\128-\191]*", col + 1)
 end
 
 ---The name emojis.nvim's own curated catalog has for `cp` (fast, needs no
