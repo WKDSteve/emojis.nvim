@@ -242,10 +242,11 @@ function M.record(glyph, weight)
   local disk, trouble = from_disk()
   -- While the file must not be written the usage lives here only; as soon as it
   -- can be used again, what it holds counts.
-  if not (trouble and _refused) then
-    _store = disk or _store or {}
-  end
   local store = _store
+  if not store or not (trouble and _refused) then
+    store = disk or store or {}
+    _store = store
+  end
   local entry = store[glyph]
   if entry then
     entry.count = entry.count + weight

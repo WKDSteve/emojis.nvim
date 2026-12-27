@@ -193,12 +193,6 @@ function M.apply_across_files(action, match_lines, confirm_fn)
   notify.info(msg)
 end
 
----Turn collected `file:line:text` lines into the requested result.
----@param action "list"|"count"|"clear"|"replace"
----@param lines string[]
----@param cwd string
----@return nil
----@internal
 ---@internal
 ---Append whole output lines to `sink`, dropping the blank ones.
 ---
@@ -236,6 +230,12 @@ local function flush_into(collector, sink)
   end
 end
 
+---Turn collected `file:line:text` lines into the requested result.
+---@param action "list"|"count"|"clear"|"replace"
+---@param lines string[]
+---@param cwd string
+---@return nil
+---@internal
 local function finish(action, lines, cwd)
   if #lines == 0 then
     notify.info("no emojis found under cwd")

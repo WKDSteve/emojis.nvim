@@ -298,7 +298,7 @@ function M.at_cursor(glyph, origin, place)
     origin = nil
   end
   if place and not origin then
-    if not put(glyph, place, at) then
+    if not put(glyph, place, at) or not at then
       return false
     end
     -- the menu may close its window only now: typing goes on behind the glyph

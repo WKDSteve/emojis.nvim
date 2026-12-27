@@ -272,7 +272,7 @@ function M.unreplace(lines, names, vs16)
     local pieces, last, pos = {}, 1, 1
     while true do
       local a, b, token = s:find(":([%w_+]+):", pos)
-      if not a then
+      if not a or not b then
         break
       end
       local glyph = inv[":" .. token .. ":"] or glyph_of_token(token)
