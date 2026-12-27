@@ -91,11 +91,11 @@ function M.check()
   local picker_frec = type(cfg.picker) == "table" and cfg.picker.frecency == true
   if overlay_frec ~= picker_frec then
     vim.health.info(
-      ("usage is still recorded (frecency.json): %s.frecency is on, %s.frecency is off"):format(
-        picker_frec and "picker" or "overlay",
-        picker_frec and "overlay" or "picker"
-      ),
-      { "set both overlay.frecency and picker.frecency to false to stop the recording" }
+      -- in the message: `vim.health.info` takes no advice list, only `warn` and `error` do
+      (
+        "usage is still recorded (frecency.json): %s.frecency is on, %s.frecency is off, "
+        .. "set both overlay.frecency and picker.frecency to false to stop the recording"
+      ):format(picker_frec and "picker" or "overlay", picker_frec and "overlay" or "picker")
     )
   end
 

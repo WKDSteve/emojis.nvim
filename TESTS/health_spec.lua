@@ -297,6 +297,10 @@ return function(H)
     ok(not said(report(), "info", "usage is still recorded"), "frecency: both on, no hint")
     config.setup({ overlay = { frecency = false } })
     ok(said(report(), "info", "picker.frecency is on, overlay.frecency is off"), "frecency: overlay off alone is named")
+    ok(
+      said(report(), "info", "set both overlay.frecency and picker.frecency to false"),
+      "frecency: ... and the message itself says how to stop it, `vim.health.info` shows no advice list"
+    )
     config.setup({ picker = { frecency = false } })
     ok(said(report(), "info", "overlay.frecency is on, picker.frecency is off"), "frecency: picker off alone is named")
     config.setup({ overlay = { frecency = false }, picker = { frecency = false } })
