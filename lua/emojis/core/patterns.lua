@@ -182,6 +182,25 @@ local function match_unit(s, i)
   return b, is_regional
 end
 
+-- ↔ U+2194 and ↕ U+2195: text on their own, part of an emoji behind a joiner (head shaking).
+local JOINED_ARROW_ANCHORED = "^" .. range_pattern(0x2194, 0x2195)
+
+---The unit behind a joiner: any unit, or one of the arrows that count only there.
+---@param s string
+---@param i integer
+---@return integer|nil end_byte
+---@internal
+local function match_joined(s, i)
+  local b = match_unit(s, i)
+  if not b and s:find(JOINED_ARROW_ANCHORED, i) then
+    b = i + 2
+    if s:sub(b + 1, b + 3) == VS16 then
+      b = b + 3
+    end
+  end
+  return b
+end
+
 ---End-byte of an emoji grapheme starting exactly at `i` (a base emoji plus
 ---optional skin-tone/VS16, a paired flag, or a ZWJ chain), or nil when no
 ---emoji starts at `i`.
@@ -205,7 +224,7 @@ function M.match_at(s, i)
 
   -- ZWJ chain: ZWJ + another unit, repeated.
   while s:sub(b + 1, b + 3) == ZWJ do
-    local b2 = match_unit(s, b + 4)
+    local b2 = match_joined(s, b + 4)
     if not b2 then
       break
     end

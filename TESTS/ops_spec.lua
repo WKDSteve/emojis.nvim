@@ -186,6 +186,17 @@ return function(H)
     eq(ops.unreplace(named, {})[1], flag, "unreplace: the flag comes back")
   end
 
+  -- head shaking (🙂‍↔️ 🙂‍↕️) joins an arrow from outside the emoji ranges; alone that arrow stays text
+  do
+    for _, arrow in ipairs({ "\u{2194}", "\u{2195}" }) do
+      local shake = "\u{1F642}\u{200D}" .. arrow .. "\u{FE0F}"
+      local out, n = ops.clear({ "a " .. shake .. " b" })
+      eq(out[1], "a b", "clear: nothing of the sequence stays behind")
+      eq(n, 1, "clear: it counts once")
+      eq(ops.clear({ "x " .. arrow .. " y 🚀" })[1], "x " .. arrow .. " y ", "clear: a plain arrow is text")
+    end
+  end
+
   -- clear: multiple lines are handled independently, and the total is the sum
   do
     local out, n = ops.clear({ "a 🚀 b", "plain", "c 🔥 d" })
