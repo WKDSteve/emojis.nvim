@@ -11,6 +11,9 @@
 local patterns = require("emojis.core.patterns")
 local VS16 = patterns.VS16
 
+---@type string  Combining Enclosing Keycap (U+20E3), the last codepoint of 1️⃣ #️⃣ *️⃣.
+local KEYCAP = patterns.encode(0x20E3)
+
 local M = {}
 
 ---Clear emojis from a single line, collapsing both-side spaces of each removed
@@ -55,7 +58,7 @@ function M._clear_line(s)
         run_start = j
       end
       i = run_start
-    elseif s:sub(i, i + 2) == VS16 then
+    elseif s:sub(i, i + 2) == VS16 and s:sub(i + 3, i + 5) ~= KEYCAP then
       -- Stray VS16 not attached to a base emoji: strip silently (no count).
       if i > run_start then
         pieces[#pieces + 1] = s:sub(run_start, i - 1)
