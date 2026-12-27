@@ -64,7 +64,7 @@ return function(H)
     vim.env.PATH = bin .. sep .. real_path
     vim.notify = function() end
     vim.system = function(cmd, opts, on_exit)
-      if type(cmd) ~= "table" or cmd[1] ~= "curl" then
+      if type(cmd) ~= "table" or (cmd[1] or ""):match("[^/\\]*$"):match("^[^.]*") ~= "curl" then
         return real_system(cmd, opts, on_exit)
       end
       local call = { cmd = cmd, opts = opts, on_exit = on_exit }
