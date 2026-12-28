@@ -361,7 +361,7 @@ function M.run(action, extra_globs, no_ignore)
 
   if type(vim.system) == "function" then
     vim.system(
-      cmd,
+      require("emojis.util.start_argv")(cmd),
       {
         -- `text = true` is deliberately absent: it only normalizes the stdout
         -- vim.system captures itself, never what a function handler is given,
@@ -387,7 +387,7 @@ function M.run(action, extra_globs, no_ignore)
       end)
     )
   else
-    fn.jobstart(cmd, {
+    fn.jobstart(require("emojis.util.start_argv")(cmd), {
       -- `table.concat(d, "\n")` rebuilds exactly the bytes this callback was
       -- handed (@see :h channel-lines), so the collector sees one continuous
       -- stream and joins the partial line across callbacks itself.
