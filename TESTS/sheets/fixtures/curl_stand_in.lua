@@ -27,7 +27,7 @@ local function stand_in()
 end
 
 vim.system = function(cmd, opts, on_exit)
-  if type(cmd) ~= "table" or cmd[1] ~= "curl" then
+  if type(cmd) ~= "table" or (cmd[1] or ""):match("[^/\\]*$"):match("^[^.]*"):lower() ~= "curl" then
     return system(cmd, opts, on_exit)
   end
   assert(stand_in(), "curl does not resolve to the stand-in of `fakes`: refusing a real download")

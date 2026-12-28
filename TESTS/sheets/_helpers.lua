@@ -214,7 +214,7 @@ function _G.stub_curl()
   _G.curls = {}
   local real = vim.system
   vim.system = function(cmd, opts, on_exit)
-    if cmd[1] ~= "curl" then
+    if (cmd[1] or ""):match("[^/\\]*$"):match("^[^.]*"):lower() ~= "curl" then
       return real(cmd, opts, on_exit)
     end
     _G.curls[#_G.curls + 1] = cmd

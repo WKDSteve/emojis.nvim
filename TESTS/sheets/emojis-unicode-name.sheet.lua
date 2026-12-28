@@ -26,7 +26,7 @@ return {
     { keys = ":Emojis unicode name<CR>" },
     { expect = [[#_G.curls == 1]], note = "the first name outside the catalog downloads" },
     {
-      expect = [=[_G.curls[1][1] == "curl" and _G.curls[1][#_G.curls[1]]:find("UnicodeData.txt", 1, true) ~= nil]=],
+      expect = [=[_G.curls[1][1]:match("[^/\\]*$"):match("^[^.]*"):lower() == "curl" and _G.curls[1][#_G.curls[1]]:find("UnicodeData.txt", 1, true) ~= nil]=],
       note = "the UCD file through curl",
     },
     { expect = [[_G.noted("downloading Unicode name data")]], note = "says it downloads" },
