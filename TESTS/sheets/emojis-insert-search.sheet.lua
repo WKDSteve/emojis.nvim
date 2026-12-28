@@ -20,6 +20,7 @@ return {
   steps = {
     {
       lua = [[dofile(vim.fn.getcwd() .. "/TESTS/sheets/_helpers.lua")
+      vim.o.ruler = false -- its place moved by one cell in Neovim 0.13
       require("emojis").setup({ picker = { frecency = false } })
       local state = require("telescope.actions.state")
       _G.picker = function()
