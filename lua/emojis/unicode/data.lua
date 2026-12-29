@@ -291,7 +291,7 @@ function M.download(on_done)
     inflight.waiters[#inflight.waiters + 1] = on_done
     return
   end
-  if vim.fn.executable("curl") ~= 1 then
+  if not require("emojis.util.installed")("curl") then
     on_done(false, "curl not found on $PATH")
     return
   end
@@ -400,7 +400,7 @@ function M.ensure()
   if loaded or M.cached() then
     return from_cache()
   end
-  if vim.fn.executable("curl") ~= 1 then
+  if not require("emojis.util.installed")("curl") then
     return nil, "curl not found on $PATH"
   end
   M.load(function() end)

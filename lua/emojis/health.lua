@@ -100,7 +100,8 @@ function M.check()
   end
 
   local cmd = cfg.search.cmd
-  if vim.fn.executable(cmd) == 1 then
+  local installed = require("emojis.util.installed")
+  if installed(cmd) then
     vim.health.ok(("'%s' found on PATH (cwd scope: list/count/clear/replace)"):format(cmd))
   else
     vim.health.warn(("'%s' not found — :Emojis list/count/clear/replace cwd will not work"):format(cmd), { "install " .. cmd })
@@ -115,7 +116,7 @@ function M.check()
   local unicode_data = require("emojis.unicode.data")
   if unicode_data.cached() then
     vim.health.ok("Unicode name data cached (:Emojis unicode name/search/table ready)")
-  elseif vim.fn.executable("curl") == 1 then
+  elseif installed("curl") then
     vim.health.info("Unicode name data not cached yet — downloaded on first :Emojis unicode name/search/table")
   else
     vim.health.warn(

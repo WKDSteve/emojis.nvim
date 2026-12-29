@@ -331,7 +331,7 @@ function M.run(action, extra_globs, no_ignore)
     -- later search in the session.
     cfg = vim.tbl_extend("force", {}, cfg, { no_ignore = true })
   end
-  if fn.executable(cfg.cmd) ~= 1 then
+  if not require("emojis.util.installed")(cfg.cmd) then
     notify.error(("'%s' not found on PATH; cwd scope needs ripgrep"):format(cfg.cmd))
     return
   end
