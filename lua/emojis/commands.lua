@@ -183,6 +183,20 @@ local function execute(cmd_args)
     require("emojis.search").run(action, extra_globs, cmd_args.bang)
     return
   end
+  -- Only a `cwd` search reads what follows the scope (its globs).
+  if #cmd_args.fargs > 2 then
+    local surplus = {}
+    for i = 3, #cmd_args.fargs do
+      surplus[#surplus + 1] = ("'%s'"):format(cmd_args.fargs[i])
+    end
+    notify.error(
+      ("unexpected argument%s: %s (only `cwd` takes more, as globs)"):format(
+        #surplus > 1 and "s" or "",
+        table.concat(surplus, ", ")
+      )
+    )
+    return
+  end
 
   local target, err = scope_m.resolve(scope, cmd_args.range, cmd_args.line1, cmd_args.line2)
   if not target then
@@ -284,11 +298,15 @@ local function action_route(action)
     }
   end
 
+  local strict = NO_SCOPE[action] and action ~= "unicode"
+
   return {
     path = { action },
-    -- `insert` and `first` (NO_SCOPE without a branch above) declare no argument: a second token is
-    -- still accepted and ignored, but nothing is completed for it.
+    -- `insert` and `first` (NO_SCOPE without a branch above) declare no argument.
     args = { arg },
+    -- These read one word at most. The scoped actions (a `cwd` search takes globs) and `unicode` (a
+    -- query) read on and refuse on their own.
+    strict = strict,
     -- `!` is "the alternate form of this action". The two it applies to are
     -- disjoint, so one bang carries both without ambiguity: on `toggle` it
     -- steps the checkbox backward, and on a `cwd`-scoped search it forces

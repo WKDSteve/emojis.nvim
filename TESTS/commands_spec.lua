@@ -159,4 +159,37 @@ return function(H)
     local line = vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1]
     eq(line, "keep done here", "word scope: only the cursor's token is cleared")
   end
+
+  -- a word too many is named, and nothing runs
+  do
+    local buf = H.scratch()
+    local deliver = require("lib.nvim.notify.popup")
+    local saved_deliver, saved_notify, said = deliver.deliver, vim.notify, {}
+    local function keep(msg)
+      said[#said + 1] = tostring(msg)
+    end
+    deliver.deliver, vim.notify = keep, keep
+    local nav = require("emojis.nav")
+    local saved_first, firsts = nav.first, 0
+    nav.first = function()
+      firsts = firsts + 1
+    end
+    local results = {}
+    for _, line in ipairs({ "Emojis first now", "Emojis next 2 3", "Emojis clear % now", "Emojis count line a b" }) do
+      vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "one 🚀 here" })
+      said = {}
+      vim.cmd(line)
+      vim.wait(100, function()
+        return #said > 0
+      end)
+      results[#results + 1] = { line, table.concat(said, "\n"), vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] }
+    end
+    vim.cmd("Emojis first")
+    deliver.deliver, vim.notify, nav.first = saved_deliver, saved_notify, saved_first
+    for _, r in ipairs(results) do
+      eq(r[2]:find("unexpected argument", 1, true) ~= nil, true, r[1] .. " names the word: " .. r[2])
+      eq(r[3], "one 🚀 here", r[1] .. " leaves the buffer alone")
+    end
+    eq(firsts, 1, "a call without the extra word still runs")
+  end
 end

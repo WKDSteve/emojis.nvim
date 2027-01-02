@@ -44,16 +44,13 @@ return function(H)
     ok(said.error[1]:find("word, line, visual, %, cwd", 1, true) ~= nil, "unknown scope: lists the valid ones")
   end
 
-  -- The scope argument is a soft STRING (a completion hint), not a composer
-  -- enum, precisely so that a NO_SCOPE action can still ignore a garbage
-  -- second token instead of being rejected before dispatch.
+  -- `insert` takes no argument: a second word is refused before the dispatch.
   do
     recording(require("emojis.picker"), "insert", function(calls)
-      local said = H.notices(function()
+      H.notices(function()
         vim.cmd("Emojis insert garbage")
       end)
-      eq(#calls, 1, "insert: dispatches despite a second token that is not a scope")
-      eq(#said.error, 0, "insert: ... and nothing is refused")
+      eq(#calls, 0, "insert: a word too many does not dispatch")
     end)
   end
 
