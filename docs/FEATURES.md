@@ -120,10 +120,10 @@ inserted and a message names the glyph. A list of telescope or fzf-lua closes
 before the glyph is inserted, so there the same message also comes when its
 window shows another buffer or another window is current.
 
-A menu opened from insert mode goes back to it: behind the glyph after a pick,
-at the same place in the text after a cancel. When the line is gone or you are
-somewhere else by then, a cancel leaves you in normal mode, also when you come
-back later.
+A menu opened from insert mode, `<C-o>` included, goes back to it: behind the
+glyph after a pick, at the same place in the text after a cancel. When the line
+is gone or you are somewhere else by then, a cancel leaves you in normal mode,
+also when you come back later.
 
 Known: on a line that holds nothing but its automatic indent, Neovim takes the
 indent away when the menu opens, and the place with it. Only the line number is

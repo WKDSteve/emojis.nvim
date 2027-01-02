@@ -177,6 +177,40 @@ return function(H)
     eq(run("ab", "cd", "v", "<Esc>"), "abcd", what .. ": from visual mode a cancel changes nothing")
   end
 
+  -- `<C-o>` is normal mode for one command, out of insert mode: typing goes on afterwards, also behind the last
+  -- character, where that command has the cursor one character back
+  for _, case in ipairs({ { "abc", "" }, { "ab", "cd" }, { "ä漢", "" }, { "", "" } }) do
+    local before, after = case[1], case[2]
+    for answer, glyph in pairs({ ["<CR>"] = "@", ["<Esc>"] = "" }) do
+      rpc("nvim_command", "enew!")
+      rpc("nvim_buf_set_lines", 0, 0, -1, false, { before .. after })
+      rpc("nvim_input", after == "" and "A" or "i")
+      wait(function()
+        return mode() == "i"
+      end)
+      rpc("nvim_win_set_cursor", 0, { 1, #before })
+      rpc("nvim_input", "<C-o>:Emojis insert<CR>")
+      wait(function()
+        return #rpc("nvim_list_wins") > 1 and mode() == "n"
+      end)
+      rpc("nvim_input", answer)
+      wait(function()
+        return #rpc("nvim_list_wins") == 1 and mode() == "i"
+      end)
+      local at = ("<C-o>:Emojis insert at %s|%s, %s"):format(before, after, answer)
+      eq(mode(), "i", at .. ": insert mode goes on")
+      rpc("nvim_input", "X")
+      wait(function()
+        return line():find("X", 1, true) ~= nil
+      end)
+      eq((line():gsub("✅", "@")), before .. glyph .. "X" .. after, at)
+      rpc("nvim_input", "<Esc>")
+      wait(function()
+        return mode() == "n"
+      end)
+    end
+  end
+
   -- the indent of a line nothing was typed in yet is kept
   for answer, want in pairs({ ["<CR>"] = "    ✅X", ["<Esc>"] = "    X" }) do
     rpc("nvim_command", "enew! | setlocal autoindent")

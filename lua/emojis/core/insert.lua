@@ -27,15 +27,33 @@ local M = {}
 ---@field done boolean|nil  insert mode goes on already, there is nothing left to resume
 ---@field waits_for integer|nil  the column to go on at once terminal mode is over
 
+---The cursor of the current window, and the byte column the text goes at: behind the last character `<C-o>` has the
+---cursor one back, the mark of the end of insert mode has the column then.
+---@return integer[] pos
+---@return integer col
+---@internal
+local function cursor()
+  local pos = api.nvim_win_get_cursor(0)
+  if api.nvim_get_mode().mode == "niI" then
+    local left = api.nvim_buf_get_mark(0, "^")
+    if left[1] == pos[1] and left[2] == #api.nvim_get_current_line() then
+      return pos, left[2]
+    end
+  end
+  return pos, pos[2]
+end
+
 ---Where the text goes on when a menu is opened from insert mode, nil in any
 ---other mode. The menu ends insert mode, and the cursor steps one character
 ---back with it: a glyph picked at the end of `abc` came out as `ab✅c`.
 ---@return Emojis.InsertOrigin|nil
 function M.origin()
-  if api.nvim_get_mode().mode:sub(1, 1) ~= "i" then
+  -- "niI" is the one normal mode command of `<C-o>`, typed in insert mode
+  local mode = api.nvim_get_mode().mode
+  if mode:sub(1, 1) ~= "i" and mode ~= "niI" then
     return nil
   end
-  local pos = api.nvim_win_get_cursor(0)
+  local pos, col = cursor()
   local wins = {}
   for _, win in ipairs(api.nvim_list_wins()) do
     wins[win] = true
@@ -45,7 +63,7 @@ function M.origin()
     win = api.nvim_get_current_win(),
     buf = api.nvim_get_current_buf(),
     row = pos[1],
-    col = pos[2],
+    col = col,
     line = api.nvim_get_current_line(),
   }
 end
@@ -64,8 +82,8 @@ end
 ---@return Emojis.Place
 function M.place(after)
   local win, buf = api.nvim_get_current_win(), api.nvim_get_current_buf()
-  local pos = api.nvim_win_get_cursor(win)
-  local col = math.min(pos[2], #api.nvim_get_current_line())
+  local pos, col = cursor()
+  col = math.min(col, #api.nvim_get_current_line())
   if after then
     col = col + #vim.fn.matchstr(api.nvim_get_current_line():sub(col + 1), "^.")
   end
