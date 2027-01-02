@@ -492,6 +492,13 @@ function M.dispatch(fargs, bang)
     sub, bang = "search", true
   end
 
+  -- words each sub-action reads, `unicode` and the sub-action included; `search` takes the whole query
+  local reads = ({ name = 4, table = 2, digraphs = 2 })[sub]
+  if reads and #fargs > reads then
+    notify.error(("unexpected argument: '%s'"):format(table.concat(fargs, " ", reads + 1)))
+    return
+  end
+
   if sub == "name" then
     M.name_at_cursor(fargs[3], fargs[4])
   elseif sub == "search" then

@@ -10,9 +10,9 @@
 --- so validation (has(ACTIONS,...)/has(SCOPES,...), the NO_SCOPE bypass, cwd's
 --- extra_globs tail) never had to be re-expressed in the route declarations.
 --- This is why the scope arg stays a soft `STRING` (completion hint only, via
---- `values`), not a hard composer `enum`: NO_SCOPE actions (insert/first/next)
---- silently ignore a garbage second token today, and a hard enum would reject
---- it before execute() ever got a chance to apply that bypass.
+--- `values`), not a hard composer `enum`: execute() words the refusal of an
+--- unknown scope itself. A word too many is refused by the route (`strict`), by
+--- execute() or by `unicode.dispatch`, whichever knows how many are read.
 
 local composer = require("lib.nvim.bindings.usercmd.composer")
 
@@ -190,9 +190,10 @@ local function execute(cmd_args)
       surplus[#surplus + 1] = ("'%s'"):format(cmd_args.fargs[i])
     end
     notify.error(
-      ("unexpected argument%s: %s (only `cwd` takes more, as globs)"):format(
+      ("unexpected argument%s: %s (%s)"):format(
         #surplus > 1 and "s" or "",
-        table.concat(surplus, ", ")
+        table.concat(surplus, ", "),
+        scope == "cwd" and "a range wins over cwd, globs are not read" or "only `cwd` takes more, as globs"
       )
     )
     return

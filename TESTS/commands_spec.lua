@@ -174,18 +174,33 @@ return function(H)
     nav.first = function()
       firsts = firsts + 1
     end
+    -- the real table and digraph views fetch the Unicode name data: never from this case, also when it is red
+    local unicode = require("emojis.unicode")
+    local saved_unicode = { unicode.table_open, unicode.digraphs_open, unicode.name_at_cursor }
+    local function nothing() end
+    unicode.table_open, unicode.digraphs_open, unicode.name_at_cursor = nothing, nothing, nothing
     local results = {}
-    for _, line in ipairs({ "Emojis first now", "Emojis next 2 3", "Emojis clear % now", "Emojis count line a b" }) do
+    for _, line in ipairs({
+      "Emojis first now",
+      "Emojis insert garbage",
+      "Emojis next 2 3",
+      "Emojis clear % now",
+      "Emojis count line a b",
+      "Emojis unicode table foo",
+      "Emojis unicode digraphs foo",
+      "Emojis unicode name z value foo",
+    }) do
       vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "one 🚀 here" })
       said = {}
-      vim.cmd(line)
+      pcall(vim.cmd, line)
       vim.wait(100, function()
         return #said > 0
       end)
       results[#results + 1] = { line, table.concat(said, "\n"), vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1] }
     end
-    vim.cmd("Emojis first")
+    pcall(vim.cmd, "Emojis first")
     deliver.deliver, vim.notify, nav.first = saved_deliver, saved_notify, saved_first
+    unicode.table_open, unicode.digraphs_open, unicode.name_at_cursor = unpack(saved_unicode, 1, 3)
     for _, r in ipairs(results) do
       eq(r[2]:find("unexpected argument", 1, true) ~= nil, true, r[1] .. " names the word: " .. r[2])
       eq(r[3], "one 🚀 here", r[1] .. " leaves the buffer alone")
